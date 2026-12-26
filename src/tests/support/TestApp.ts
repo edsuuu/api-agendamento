@@ -110,7 +110,7 @@ export class TestApp {
             throw new Error(`Recusado: o banco ${database} não termina em _test`);
         }
 
-        for (const table of ['sessions', 'business', 'users']) {
+        for (const table of ['sessions', 'business', 'users', 'segments']) {
             await sequelizeConnection.getQueryInterface().bulkDelete(table, {});
         }
 
