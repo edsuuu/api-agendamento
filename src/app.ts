@@ -9,6 +9,7 @@ import { CorsConfig } from './config/cors/CorsConfig';
 import { sequelizeConnection } from './config/db/database';
 import { Logger } from './config/logger/Logger';
 import { ResponseHandler } from './config/ResponseHTTP/ResponseHTTP';
+import { CsrfProtection } from './middleware/CsrfProtection';
 import { Routers } from './routers';
 import { IApp } from './types/IApp';
 import { LogLevel } from './types/LogLevel';
@@ -24,6 +25,7 @@ const whitelistUrlPermitted: string[] = [
 export class App extends Logger implements IApp {
     public app: Express;
     private corsConfig: CorsConfig;
+    private csrfProtection: CsrfProtection;
 
     public constructor(private readonly router = new Routers()) {
         super();
@@ -33,6 +35,7 @@ export class App extends Logger implements IApp {
         }
 
         this.corsConfig = new CorsConfig(whitelistUrlPermitted);
+        this.csrfProtection = new CsrfProtection(whitelistUrlPermitted);
         this.connectionDatabase();
         this.app = express();
         this.middlewares();
@@ -46,6 +49,7 @@ export class App extends Logger implements IApp {
         }
 
         this.app.use(helmet());
+        this.app.use((req, res, next) => this.csrfProtection.checkOrigin(req, res, next));
         this.app.use(this.corsConfig.getCorsMiddleware());
         this.app.use(morgan('dev'));
         this.app.use(express.urlencoded({ extended: true }));

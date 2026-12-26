@@ -6,6 +6,8 @@ import { AuthService } from '../modules/auth/services/AuthService';
 import { BusinessRepository } from '../modules/business/repository/BusinessRepository';
 import { UserRepository } from '../modules/users/repository/UserRepository';
 
+import { CsrfProtection } from './CsrfProtection';
+
 const authService = new AuthService(
     new UserRepository(),
     new BusinessRepository(),
@@ -22,6 +24,10 @@ export default async (
 
         if (!session) {
             return ResponseHandler.error(res, 401, 'Usuário não autenticado.');
+        }
+
+        if (!CsrfProtection.hasValidToken(req, session.csrfToken)) {
+            return ResponseHandler.error(res, 403, 'Token de CSRF ausente ou inválido.');
         }
 
         const { id, businessId, permission } = session.user;
