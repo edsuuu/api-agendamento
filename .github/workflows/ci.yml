@@ -42,3 +42,9 @@ jobs:
             - run: npm run build
             - run: npm run migration-all
             - run: npm test
+            - name: Sobe a API compilada com os dados de exemplo, como no README
+              run: |
+                  npm run seed-all 2>&1 | tee seed.log
+                  if grep -qi error seed.log; then exit 1; fi
+                  npm start &
+                  curl -sf --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3000/api/v1/segments | grep Beleza
