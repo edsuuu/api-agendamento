@@ -66,6 +66,17 @@ export class BusinessRepository implements IBusinessRepository {
         }
     }
 
+    public async getBusinessById(idBusiness: string): Promise<BusinessEntity | null> {
+        return this.business.findByPk(idBusiness);
+    }
+
+    public async lockBusiness(
+        idBusiness: string,
+        transaction: Transaction,
+    ): Promise<BusinessEntity | null> {
+        return this.business.findByPk(idBusiness, { transaction, lock: transaction.LOCK.UPDATE });
+    }
+
     public async updateBusiness(
         idBusiness: string,
         data: Partial<IBUsiness>,
