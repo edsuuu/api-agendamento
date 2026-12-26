@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 
 import { ResponseHandler } from '../../../config/ResponseHTTP/ResponseHTTP';
+import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { Permissions } from '../../users/interfaces/EnumPermissions';
 import { IBusinessController } from '../interface/IBusinessController';
 import { IBusinessService } from '../interface/IBusinessService';
@@ -21,7 +22,7 @@ export class BusinessController implements IBusinessController {
 
             return ResponseHandler.success(res, 200, dados, 'Sucesso ao trazer dados');
         } catch (error) {
-            console.log('error', error);
+            emitConsole(error);
             return ResponseHandler.error(res, 500, 'Erro ao trazer dados');
         }
     }

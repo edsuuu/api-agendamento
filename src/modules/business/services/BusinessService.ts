@@ -20,21 +20,13 @@ export class BusinessService implements IBusinessService {
 
             const getDataBusiness = await this.businessRepository.getAllBusinessByIdUser(idUser);
 
-            if (!getDataBusiness) {
-                return getDataUser;
-            }
-
-            const merged = {
+            return {
                 id: getDataUser.id,
                 name: getDataUser.name,
                 email: getDataUser.email,
                 permission: getDataUser.permission,
-                business: getDataBusiness,
+                business: getDataBusiness ?? null,
             };
-
-            console.log(merged);
-
-            return merged;
         } catch (error) {
             emitConsole(error);
             throw new Error('Error ao trazer dados');
