@@ -23,6 +23,8 @@ proceduresRouter.get('/:business', (req, res) =>
     proceduresController.getallAndOneProcedures(req, res),
 );
 
+proceduresRouter.get('/id/:id', (req, res) => proceduresController.getOneProcedure(req, res));
+
 proceduresRouter.get('/category/:business', (req, res) =>
     proceduresController.getAllCategoriesForProcedure(req, res),
 );

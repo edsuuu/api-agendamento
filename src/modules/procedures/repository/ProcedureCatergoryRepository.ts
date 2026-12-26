@@ -41,6 +41,22 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
         }
     }
 
+    public async verifyExistsProcedureCategoryById(
+        procedureCategoryId: string,
+        business_id: string | null,
+    ): Promise<boolean> {
+        try {
+            const data = await this.proceduresCategoryEntity.findOne({
+                where: { id: procedureCategoryId, business_id },
+            });
+
+            return !!data;
+        } catch (error) {
+            emitConsole(error);
+            throw new Error('Erro ao verificar se existe categoria do procedimento por ID');
+        }
+    }
+
     public getAllProceduresCategoryByBusiness(
         business_id: string,
     ): Promise<ProcedureCategoryEntity[]> {

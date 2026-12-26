@@ -1,6 +1,8 @@
 import { NextFunction, Request, Response } from 'express';
 import validator from 'validator';
 
+import { PhotoUrl } from '../../../utils/PhotoUrl';
+
 interface ErrorsProtocol {
     message: string;
     campo: string;
@@ -70,7 +72,7 @@ export class ProceduresMiddleware {
         body: Record<string, unknown>,
         errors: ErrorsProtocol[],
     ): void {
-        const { name, description, duration, price, procedures_categories_id } = body;
+        const { name, description, duration, price, photo, procedures_categories_id } = body;
 
         if (!this.isEmpty(name) && (typeof name !== 'string' || name.length < 3)) {
             errors.push({
@@ -94,6 +96,13 @@ export class ProceduresMiddleware {
             errors.push({
                 message: 'Campo Preço deve ser um número não negativo, com até 2 casas decimais',
                 campo: 'Preço',
+            });
+        }
+
+        if (!this.isEmpty(photo) && !PhotoUrl.isValid(photo, 150)) {
+            errors.push({
+                message: 'Campo Foto deve ser uma URL de até 150 caracteres',
+                campo: 'Foto',
             });
         }
 

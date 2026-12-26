@@ -30,12 +30,36 @@ export class ProceduresController implements IProceduresController {
         }
     }
 
+    public async getOneProcedure(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const procedure = await this.proceduresService.getOneProcedure(req.params.id);
+
+            if (!procedure) {
+                return ResponseHandler.error(res, 404, 'Procedimento não encontrado');
+            }
+
+            return ResponseHandler.success(
+                res,
+                200,
+                procedure,
+                'Procedimento retornado com sucesso',
+            );
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500, 'Erro ao buscar procedimento');
+        }
+    }
+
     public async createOneProcedure(
         req: Request,
         res: Response,
     ): Promise<Response<string, Record<string, string>>> {
         try {
-            const { name, description, duration, price } = req.body;
+            const { name, description, duration, price, photo, procedures_categories_id } =
+                req.body;
 
             const { businessId } = res.locals.user;
 
@@ -49,6 +73,8 @@ export class ProceduresController implements IProceduresController {
                 duration,
                 price,
                 businessId,
+                photo,
+                procedures_categories_id,
             );
 
             if (!created) {
@@ -74,7 +100,8 @@ export class ProceduresController implements IProceduresController {
         try {
             const { id } = req.params;
 
-            const { name, description, duration, price, procedures_categories_id } = req.body;
+            const { name, description, duration, price, photo, procedures_categories_id } =
+                req.body;
 
             const updated = await this.proceduresService.updateProcedure(
                 name,
@@ -84,10 +111,15 @@ export class ProceduresController implements IProceduresController {
                 id,
                 res.locals.user.businessId,
                 procedures_categories_id,
+                photo,
             );
 
             if (!updated) {
                 return ResponseHandler.error(res, 404, 'Procedimento não encontrado');
+            }
+
+            if (updated instanceof Error) {
+                return ResponseHandler.error(res, 400, updated.message);
             }
 
             return ResponseHandler.success(

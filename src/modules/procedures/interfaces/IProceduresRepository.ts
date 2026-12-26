@@ -9,6 +9,8 @@ export interface IProceduresRepository {
         duration: number,
         price: number,
         business_id: string,
+        photo: string | null,
+        procedures_categories_id: string | null,
     ): Promise<ProceduresEntity> | Error;
     verifyExistsProcedureByName(name: string, business_id: string): Promise<boolean>;
     updateProcedure(
@@ -20,6 +22,7 @@ export interface IProceduresRepository {
         procedureId: string,
         business_id: string | null,
     ): Promise<ProceduresEntity | null>;
+    getPublicProcedureById(procedureId: string): Promise<ProceduresEntity | null>;
     deleteProcedure(procedureId: string, business_id: string | null): Promise<boolean>;
     getAllProceduresByBusiness(business_id: string): Promise<ProceduresEntity[]>;
 }

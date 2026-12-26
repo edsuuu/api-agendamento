@@ -12,6 +12,8 @@ export class ProceduresRepository implements IProceduresRepository {
         duration: number,
         price: number,
         business_id: string,
+        photo: string | null,
+        procedures_categories_id: string | null,
     ): Promise<ProceduresEntity> {
         try {
             const data = await this.proceduresEntity.create({
@@ -20,6 +22,8 @@ export class ProceduresRepository implements IProceduresRepository {
                 duration,
                 price,
                 business_id,
+                photo,
+                procedures_categories_id,
             });
 
             return data;
@@ -53,6 +57,15 @@ export class ProceduresRepository implements IProceduresRepository {
             return await this.proceduresEntity.findOne({
                 where: { id: procedureId, business_id },
             });
+        } catch (error) {
+            emitConsole(error);
+            throw new Error('Erro ao buscar procedimento por ID');
+        }
+    }
+
+    public async getPublicProcedureById(procedureId: string): Promise<ProceduresEntity | null> {
+        try {
+            return await this.proceduresEntity.findByPk(procedureId);
         } catch (error) {
             emitConsole(error);
             throw new Error('Erro ao buscar procedimento por ID');

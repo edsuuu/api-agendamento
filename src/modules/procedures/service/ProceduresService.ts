@@ -25,12 +25,18 @@ export class ProceduresService implements IProceduresService {
         }
     }
 
+    public async getOneProcedure(idProcedure: string): Promise<ProceduresEntity | null> {
+        return this.proceduresRepository.getPublicProcedureById(idProcedure);
+    }
+
     public async createdNewProcedure(
         name: string,
         description: string,
         duration: number,
         price: number,
         business_id: string,
+        photo: string | undefined,
+        procedures_categories_id: string | undefined,
     ): Promise<ProceduresEntity | Error> {
         try {
             const verifyExists = await this.proceduresRepository.verifyExistsProcedureByName(
@@ -42,12 +48,18 @@ export class ProceduresService implements IProceduresService {
                 return new Error('Já existe um procedimento com esse nome');
             }
 
+            if (await this.isUnknownCategory(procedures_categories_id, business_id)) {
+                return new Error('Categoria não encontrada');
+            }
+
             const created = await this.proceduresRepository.createProcedure(
                 name,
                 description,
                 duration,
                 price,
                 business_id,
+                photo || null,
+                procedures_categories_id || null,
             );
 
             return created;
@@ -65,7 +77,8 @@ export class ProceduresService implements IProceduresService {
         idProcedure: string,
         business_id: string | null,
         procedures_categories_id: string | undefined,
-    ): Promise<ProceduresEntity | null> {
+        photo: string | undefined,
+    ): Promise<ProceduresEntity | Error | null> {
         try {
             const existingProcedure = await this.proceduresRepository.getProcedureById(
                 idProcedure,
@@ -74,6 +87,10 @@ export class ProceduresService implements IProceduresService {
 
             if (!existingProcedure) {
                 return null;
+            }
+
+            if (await this.isUnknownCategory(procedures_categories_id, business_id)) {
+                return new Error('Categoria não encontrada');
             }
 
             const updateData: Partial<IUpdateProcedureData> = {
@@ -100,6 +117,10 @@ export class ProceduresService implements IProceduresService {
                 if (!isNaN(parsedPrice)) {
                     updateData.price = parsedPrice;
                 }
+            }
+
+            if (photo !== undefined && photo !== '') {
+                updateData.photo = photo;
             }
 
             if (procedures_categories_id !== undefined && procedures_categories_id !== '') {
@@ -210,5 +231,19 @@ export class ProceduresService implements IProceduresService {
             emitConsole(error);
             throw new Error(error.message);
         }
+    }
+
+    private async isUnknownCategory(
+        idProcedureCategory: string | undefined,
+        business_id: string | null,
+    ): Promise<boolean> {
+        if (!idProcedureCategory) {
+            return false;
+        }
+
+        return !(await this.proceduresCategoryRepository.verifyExistsProcedureCategoryById(
+            idProcedureCategory,
+            business_id,
+        ));
     }
 }
