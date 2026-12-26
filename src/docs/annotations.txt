@@ -1,7 +1,7 @@
-user admin
-user comercio
+~~user admin~~
+~~user comercio~~
 
-criar os update delete, corrigir as classes
+~~criar os update delete, corrigir as classes~~ (falta apagar a própria conta e o comércio, e alterar e apagar segmento)
 
 criar as tabelas de vendas / array de produtos
 criar tabela de planos e vincular ao usuario customer quando criar a conta n sei
