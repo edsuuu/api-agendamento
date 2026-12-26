@@ -1,3 +1,5 @@
+import { Transaction } from 'sequelize';
+
 import { BusinessSegmentsTypesEntity } from '../entities/BusinessSegmentsTypes';
 import { IBusinessSegmentsTypesRepository } from '../interface/IBusinessSegmentsTypesRepository';
 
@@ -9,12 +11,16 @@ export class BusinessSegmentsTypesRepository implements IBusinessSegmentsTypesRe
     public async createBondBusinessSegmentsTypes(
         businessId: string,
         segmentTypeId: string,
+        transaction?: Transaction,
     ): Promise<BusinessSegmentsTypesEntity | Error> {
         try {
-            const dataBusinessAndSegment = await this.businessSegmentsTypesEntity.create({
-                fk_business_id: businessId,
-                fk_segment_type_id: segmentTypeId,
-            });
+            const dataBusinessAndSegment = await this.businessSegmentsTypesEntity.create(
+                {
+                    fk_business_id: businessId,
+                    fk_segment_type_id: segmentTypeId,
+                },
+                { transaction },
+            );
 
             return dataBusinessAndSegment;
         } catch (error) {

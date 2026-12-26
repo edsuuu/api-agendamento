@@ -1,3 +1,5 @@
+import { Transaction } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { UserEntity } from '../entities/UserEntity';
 import { Permissions } from '../interfaces/EnumPermissions';
@@ -15,17 +17,21 @@ class UserRepository implements IUserRepository {
         received_number_phone: string,
         received_api_key: string,
         received_permission: Permissions = Permissions.Client,
+        transaction?: Transaction,
     ): Promise<{ id: string; name: string; email: string; permission: string } | Error> {
         try {
-            const user = await this.userEntity.create({
-                name: received_name,
-                email: received_email,
-                password: received_password ?? null,
-                permission: received_permission,
-                photo: received_photo ?? null,
-                number_phone: received_number_phone ?? null,
-                api_key: received_api_key,
-            });
+            const user = await this.userEntity.create(
+                {
+                    name: received_name,
+                    email: received_email,
+                    password: received_password ?? null,
+                    permission: received_permission,
+                    photo: received_photo ?? null,
+                    number_phone: received_number_phone ?? null,
+                    api_key: received_api_key,
+                },
+                { transaction },
+            );
 
             const userData = user.get({ plain: true });
 

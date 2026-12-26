@@ -1,3 +1,5 @@
+import { Transaction } from 'sequelize';
+
 import { Permissions } from './EnumPermissions';
 import { IUser } from './IUser';
 
@@ -10,6 +12,7 @@ export interface IUserRepository {
         received_number_phone: string | null,
         received_api_key: string,
         received_permission: Permissions,
+        transaction?: Transaction,
     ): Promise<{ id: string; name: string; email: string; permission: string } | Error>;
 
     verifyEmailExists(emailReceived: string): Promise<boolean>;

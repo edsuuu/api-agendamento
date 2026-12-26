@@ -1,3 +1,5 @@
+import { Transaction } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { BusinessEntity } from '../entities/BusinessEntity';
 import { IBusinessRepository } from '../interface/IBusinessRepository';
@@ -8,12 +10,16 @@ export class BusinessRepository implements IBusinessRepository {
     public async createBusiness(
         nameBusiness: string,
         idUser: string,
+        transaction?: Transaction,
     ): Promise<{ id: string; name: string } | Error> {
         try {
-            const { dataValues } = await this.business.create({
-                name: nameBusiness,
-                user_id: idUser,
-            });
+            const { dataValues } = await this.business.create(
+                {
+                    name: nameBusiness,
+                    user_id: idUser,
+                },
+                { transaction },
+            );
 
             const id = dataValues.id;
             const name = dataValues.name;

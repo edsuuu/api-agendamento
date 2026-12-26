@@ -2,6 +2,7 @@
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'crypto';
 
+import { sequelizeConnection } from '../../../config/db/database';
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { IBusinessRepository } from '../../business/interface/IBusinessRepository';
 import { IBusinessSegmentsTypesRepository } from '../../business/interface/IBusinessSegmentsTypesRepository';
@@ -27,7 +28,7 @@ export class UserService implements IUserService {
         number_phone: string,
     ): Promise<{ id: string; name: string; email: string } | Error> {
         try {
-            const hashPassword = this.generateHashPassWord(String(password));
+            const hashPassword = await this.generateHashPassWord(String(password));
 
             const apiKey = this.generateApiKey();
 
@@ -65,7 +66,7 @@ export class UserService implements IUserService {
     ): Promise<{ id: string; name: string; email: string } | Error> {
         // Define o tipo de retorno
         try {
-            const hashPassword = this.generateHashPassWord(String(password));
+            const hashPassword = await this.generateHashPassWord(String(password));
             const apiKey = this.generateApiKey();
 
             const verifyExistEmail = await this.userRepository.verifyEmailExists(email);
@@ -79,50 +80,40 @@ export class UserService implements IUserService {
                 return new Error('Segmento não existe');
             }
 
-            const userResult = await this.userRepository.createUser(
-                name,
-                email,
-                hashPassword,
-                photo,
-                number_phone,
-                apiKey,
-                Permissions.Costumer,
-            );
-
-            if (userResult instanceof Error) {
-                console.error('Erro ao criar usuário:', userResult.message);
-                return userResult;
-            }
-
-            const { id } = userResult;
-
-            if (userResult) {
-                const resultBusiness = await this.businessRepository.createBusiness(
-                    name_business,
-                    String(id),
+            return await sequelizeConnection.transaction(async (transaction) => {
+                const user = await this.userRepository.createUser(
+                    name,
+                    email,
+                    hashPassword,
+                    photo,
+                    number_phone,
+                    apiKey,
+                    Permissions.Costumer,
+                    transaction,
                 );
 
-                if (resultBusiness instanceof Error) {
-                    return new Error('Erro ao criar comercio');
+                if (user instanceof Error) {
+                    throw user;
                 }
 
-                const idBusiness = resultBusiness.id;
+                const business = await this.businessRepository.createBusiness(
+                    name_business,
+                    user.id,
+                    transaction,
+                );
 
-                if (idBusiness) {
-                    const createBondBusiAndSeg =
-                        await this.businessSegmentsTypesRepository.createBondBusinessSegmentsTypes(
-                            idBusiness,
-                            segment_type_id,
-                        );
-
-                    if (createBondBusiAndSeg instanceof Error) {
-                        console.error('Erro ao criar vínculo do comércio');
-                        return new Error('Erro ao criar vínculo do comércio');
-                    }
+                if (business instanceof Error) {
+                    throw business;
                 }
-            }
 
-            return userResult;
+                await this.businessSegmentsTypesRepository.createBondBusinessSegmentsTypes(
+                    business.id,
+                    segment_type_id,
+                    transaction,
+                );
+
+                return user;
+            });
         } catch (error) {
             console.error('Erro em createUserBusiness:', error);
             return new Error('Erro desconhecido ao criar usuário e negócio');
@@ -137,7 +128,7 @@ export class UserService implements IUserService {
         number_phone: string,
     ): Promise<{ id: string; name: string; email: string } | Error> {
         try {
-            const hashPassword = this.generateHashPassWord(String(password));
+            const hashPassword = await this.generateHashPassWord(String(password));
 
             const apiKey = this.generateApiKey();
 
@@ -164,8 +155,8 @@ export class UserService implements IUserService {
         }
     }
 
-    private generateHashPassWord(password: string): string {
-        return bcrypt.hashSync(password, bcrypt.genSaltSync(12));
+    private generateHashPassWord(password: string): Promise<string> {
+        return bcrypt.hash(password, 12);
     }
 
     private generateApiKey(): string {

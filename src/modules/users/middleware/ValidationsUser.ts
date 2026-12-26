@@ -15,7 +15,10 @@ export class ValidationUser {
         next: NextFunction,
     ): void | Response<string, Record<string, string>> {
         try {
-            const { name, email, password, number_phone } = req.body;
+            const { number_phone } = req.body;
+            const name = ValidationUser.textOf(req.body.name);
+            const email = ValidationUser.textOf(req.body.email);
+            const password = ValidationUser.textOf(req.body.password);
 
             const errors: Array<ErrorsProtocol> = [];
 
@@ -43,14 +46,14 @@ export class ValidationUser {
                     campo: 'Email',
                 });
             }
-            if (password.length < 3) {
+            if (password.length < 6) {
                 errors.push({
                     message: 'Campo Senha não pode ser menor que 6 caracteres',
                     campo: 'Senha',
                 });
             }
 
-            if (number_phone && !validator.isMobilePhone(number_phone, 'pt-BR')) {
+            if (number_phone && !validator.isMobilePhone(String(number_phone), 'pt-BR')) {
                 errors.push({ message: 'Número inválido', campo: 'Número de Telefone' });
             }
 
@@ -74,8 +77,12 @@ export class ValidationUser {
         next: NextFunction,
     ): void | Response<string, Record<string, string>> {
         try {
-            const { name, email, name_business, password, number_phone, segment_type_id } =
-                req.body;
+            const { number_phone } = req.body;
+            const name = ValidationUser.textOf(req.body.name);
+            const email = ValidationUser.textOf(req.body.email);
+            const name_business = ValidationUser.textOf(req.body.name_business);
+            const password = ValidationUser.textOf(req.body.password);
+            const segment_type_id = ValidationUser.textOf(req.body.segment_type_id);
 
             const errors: Array<ErrorsProtocol> = [];
 
@@ -117,14 +124,14 @@ export class ValidationUser {
                     campo: 'Nome do negócio',
                 });
             }
-            if (password.length < 3) {
+            if (password.length < 6) {
                 errors.push({
                     message: 'Campo Senha não pode ser menor que 6 caracteres',
                     campo: 'Senha',
                 });
             }
 
-            if (number_phone && !validator.isMobilePhone(number_phone, 'pt-BR')) {
+            if (number_phone && !validator.isMobilePhone(String(number_phone), 'pt-BR')) {
                 errors.push({ message: 'Número inválido', campo: 'Número de Telefone' });
             }
 
@@ -140,6 +147,11 @@ export class ValidationUser {
         } catch (error) {
             next(error);
         }
+    }
+
+    // Campo ausente ou de outro tipo conta como vazio.
+    private static textOf(value: unknown): string {
+        return typeof value === 'string' ? value : '';
     }
 
     private static validateEmptyField(
