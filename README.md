@@ -6,6 +6,8 @@ assinaturas ainda não existem na API.
 
 Feita com TypeScript, Express, Sequelize e MySQL. A entrada é por sessão em cookie.
 
+Uma sessão gravada, do cadastro à saída, está em https://edsuuu.github.io/api-agendamento/.
+
 ## Como subir
 
 Precisa de Node (os testes rodam no 24) e de Docker para o MySQL.
