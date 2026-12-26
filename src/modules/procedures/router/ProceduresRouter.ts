@@ -39,7 +39,7 @@ proceduresRouter.post(
     '/create/category',
     AuthLoginRequired,
     authPermission([Permissions.Costumer]),
-    proceduresMiddlewares.createdCategoryforProcedure,
+    proceduresMiddlewares.validatedCategory,
     (req, res) => proceduresController.createCategoryForProcedure(req, res),
 );
 
@@ -47,6 +47,7 @@ proceduresRouter.put(
     '/edit/:id',
     AuthLoginRequired,
     authPermission([Permissions.Costumer]),
+    proceduresMiddlewares.editedProcedure,
     (req, res) => proceduresController.editOneProcedure(req, res),
 );
 
@@ -54,6 +55,7 @@ proceduresRouter.put(
     '/category/edit/:id',
     AuthLoginRequired,
     authPermission([Permissions.Costumer]),
+    proceduresMiddlewares.validatedCategory,
     (req, res) => proceduresController.editOneCategoryProcedure(req, res),
 );
 

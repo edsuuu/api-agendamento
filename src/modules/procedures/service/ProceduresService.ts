@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { ProcedureCategoryEntity } from '../entities/ProcedureCategoryEntity';
 import { ProceduresEntity } from '../entities/ProceduresEntity';
 import { IProceduresCategoryRepository } from '../interfaces/IProceduresCategoryRepository';
@@ -19,7 +20,7 @@ export class ProceduresService implements IProceduresService {
 
             return procedures;
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }
@@ -27,8 +28,8 @@ export class ProceduresService implements IProceduresService {
     public async createdNewProcedure(
         name: string,
         description: string,
-        price: number,
         duration: number,
+        price: number,
         business_id: string,
     ): Promise<ProceduresEntity | Error> {
         try {
@@ -51,7 +52,7 @@ export class ProceduresService implements IProceduresService {
 
             return created;
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }
@@ -62,13 +63,17 @@ export class ProceduresService implements IProceduresService {
         duration: string | number | undefined,
         price: string | number | undefined,
         idProcedure: string,
+        business_id: string | null,
         procedures_categories_id: string | undefined,
-    ): Promise<ProceduresEntity | Error | boolean> {
+    ): Promise<ProceduresEntity | null> {
         try {
-            const existingProcedure =
-                await this.proceduresRepository.verifyExistsProcedureById(idProcedure);
+            const existingProcedure = await this.proceduresRepository.getProcedureById(
+                idProcedure,
+                business_id,
+            );
+
             if (!existingProcedure) {
-                return new Error('Procedimento não encontrado');
+                return null;
             }
 
             const updateData: Partial<IUpdateProcedureData> = {
@@ -105,34 +110,25 @@ export class ProceduresService implements IProceduresService {
                 return existingProcedure;
             }
 
-            const updatedProcedure = await this.proceduresRepository.updateProcedure(
+            return await this.proceduresRepository.updateProcedure(
                 idProcedure,
+                business_id,
                 updateData,
             );
-
-            if (!updatedProcedure) {
-                return new Error('Erro ao atualizar o procedimento, não foi encontrado.');
-            }
-
-            return updatedProcedure;
         } catch (error: any) {
-            console.error(error);
+            emitConsole(error);
             throw new Error('Erro ao atualizar o procedimento');
         }
     }
 
-    public async deleteProcedure(idProcedure: string): Promise<boolean | Error> {
+    public async deleteProcedure(
+        idProcedure: string,
+        business_id: string | null,
+    ): Promise<boolean> {
         try {
-            const verifyExist =
-                await this.proceduresRepository.verifyExistsProcedureById(idProcedure);
-
-            if (!verifyExist) {
-                return new Error('Procedimento não encontrado');
-            }
-
-            return this.proceduresRepository.deleteProcedure(idProcedure);
+            return await this.proceduresRepository.deleteProcedure(idProcedure, business_id);
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }
@@ -149,7 +145,7 @@ export class ProceduresService implements IProceduresService {
                 );
 
             if (verifyExists) {
-                return new Error('Já existe um procedimento com esse nome');
+                return new Error('Já existe uma categoria com esse nome');
             }
 
             const created = await this.proceduresCategoryRepository.createProcedureCategory(
@@ -159,7 +155,7 @@ export class ProceduresService implements IProceduresService {
 
             return created;
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }
@@ -175,58 +171,43 @@ export class ProceduresService implements IProceduresService {
 
             return procedures;
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }
 
     public async updateProcedureCategory(
-        name: string | undefined,
+        name: string,
         idProcedureCategory: string,
-    ): Promise<ProcedureCategoryEntity | Error | boolean> {
+        business_id: string | null,
+    ): Promise<ProcedureCategoryEntity | Error | null> {
         try {
-            const existingProcedure =
-                await this.proceduresCategoryRepository.verifyExistsProcedureCategoryById(
-                    idProcedureCategory,
-                );
-            if (!existingProcedure) {
-                return new Error('Procedimento não encontrado');
+            if (name.trim() === '') {
+                return new Error('Nome da categoria não pode estar vazio');
             }
 
-            if (!name || name.trim() === '') {
-                return new Error('Nome do procedimento não pode estar vazio');
-            }
-
-            const updatedProcedure = await this.proceduresCategoryRepository.editProcedureCategory(
+            return await this.proceduresCategoryRepository.editProcedureCategory(
                 idProcedureCategory,
-                String(name),
+                business_id,
+                name,
             );
-
-            if (!updatedProcedure) {
-                return new Error('Erro ao atualizar o procedimento, não foi encontrado.');
-            }
-
-            return updatedProcedure;
         } catch (error: any) {
-            console.error(error);
-            throw new Error('Erro ao atualizar o procedimento');
+            emitConsole(error);
+            throw new Error('Erro ao atualizar a categoria');
         }
     }
 
-    public async deleteProcedureCategory(idProcedureCategory: string): Promise<boolean | Error> {
+    public async deleteProcedureCategory(
+        idProcedureCategory: string,
+        business_id: string | null,
+    ): Promise<boolean> {
         try {
-            const verifyExist =
-                await this.proceduresCategoryRepository.verifyExistsProcedureCategoryById(
-                    idProcedureCategory,
-                );
-
-            if (!verifyExist) {
-                return new Error('Categoria não encontrado');
-            }
-
-            return this.proceduresCategoryRepository.deleteProcedureCategory(idProcedureCategory);
+            return await this.proceduresCategoryRepository.deleteProcedureCategory(
+                idProcedureCategory,
+                business_id,
+            );
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             throw new Error(error.message);
         }
     }

@@ -41,21 +41,6 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
         }
     }
 
-    public async verifyExistsProcedureCategoryById(idProcedureCategory: string): Promise<boolean> {
-        try {
-            const data = await this.proceduresCategoryEntity.findOne({
-                where: {
-                    id: idProcedureCategory,
-                },
-            });
-
-            return !!data;
-        } catch (error) {
-            emitConsole(error);
-            throw new Error('Erro ao verificar se existe procedimento por ID');
-        }
-    }
-
     public getAllProceduresCategoryByBusiness(
         business_id: string,
     ): Promise<ProcedureCategoryEntity[]> {
@@ -75,6 +60,7 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
 
     public async editProcedureCategory(
         procedureCategoryId: string,
+        business_id: string | null,
         name: string,
     ): Promise<ProcedureCategoryEntity | null> {
         try {
@@ -85,28 +71,32 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
                 {
                     where: {
                         id: procedureCategoryId,
+                        business_id,
                     },
                 },
             );
-            const updatedProcedure =
-                await this.proceduresCategoryEntity.findByPk(procedureCategoryId);
 
-            return updatedProcedure;
+            return await this.proceduresCategoryEntity.findOne({
+                where: { id: procedureCategoryId, business_id },
+            });
         } catch (error) {
             emitConsole(error);
             throw new Error('Erro ao editar categoria de procedimentos');
         }
     }
 
-    public async deleteProcedureCategory(procedureCategoryId: string): Promise<boolean> {
+    public async deleteProcedureCategory(
+        procedureCategoryId: string,
+        business_id: string | null,
+    ): Promise<boolean> {
         try {
             const bool = await this.proceduresCategoryEntity.destroy({
-                where: { id: procedureCategoryId },
+                where: { id: procedureCategoryId, business_id },
             });
 
             return !!bool;
         } catch (error) {
-            console.log(error);
+            emitConsole(error);
             throw new Error('Erro ao deletar categoria de procedimentos');
         }
     }
