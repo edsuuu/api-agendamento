@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import AuthLoginRequired from '../../../middleware/AuthLoginRequired';
 import { authPermission } from '../../../middleware/AuthPermission';
+import { LoginRateLimiter } from '../../../middleware/LoginRateLimiter';
 import { SessionRepository } from '../../auth/repository/SessionRepository';
 import { AuthService } from '../../auth/services/AuthService';
 import { BusinessRepository } from '../../business/repository/BusinessRepository';
@@ -35,6 +36,8 @@ const userService = new UserService(
 
 const userController = new UserController(userService);
 
+const passwordRateLimiter = new LoginRateLimiter();
+
 const usersRoute = Router();
 
 usersRoute.post('/client', validationUser.createdUsers, (req, res) =>
@@ -54,8 +57,12 @@ usersRoute.post('/business', validationUser.createdUserBusiness, (req, res) =>
 usersRoute.put('/me', AuthLoginRequired, validationUser.updatedProfile, (req, res) =>
     userController.updateProfile(req, res),
 );
-usersRoute.put('/me/password', AuthLoginRequired, validationUser.updatedPassword, (req, res) =>
-    userController.updatePassword(req, res),
+usersRoute.put(
+    '/me/password',
+    AuthLoginRequired,
+    validationUser.updatedPassword,
+    (req, res, next) => passwordRateLimiter.handlePasswordChange(req, res, next),
+    (req, res) => userController.updatePassword(req, res),
 );
 
 export { usersRoute };

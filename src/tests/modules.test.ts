@@ -650,6 +650,32 @@ describe('dados do próprio usuário', () => {
         expect((await testApp.login(user)).status).toBe(401);
         expect((await testApp.login(user, { password: 'senha-nova' })).status).toBe(200);
     });
+
+    it('a sexta senha atual errada dá 429 com Retry-After, só para aquela pessoa', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        await testApp.login(user);
+
+        const change = (current_password: string, new_password: string): Promise<TestResponse> =>
+            testApp.request('PUT', '/users/me/password', { current_password, new_password });
+
+        expect((await change(TestApp.password, '12345')).status).toBe(400);
+        expect((await change('senha-errada', 'senha-nova')).status).toBe(400);
+        expect((await change(TestApp.password, TestApp.password)).status).toBe(200);
+
+        for (let attempt = 1; attempt <= 5; attempt++) {
+            expect((await change('senha-errada', 'senha-nova')).body.message).toBe(
+                'Senha atual incorreta',
+            );
+        }
+
+        const blocked = await change(TestApp.password, 'senha-nova');
+        expect(blocked.status).toBe(429);
+        expect(Number(blocked.retryAfter)).toBeGreaterThan(14 * 60);
+        expect(Number(blocked.retryAfter)).toBeLessThanOrEqual(15 * 60);
+
+        await testApp.login(await testApp.createUser(Permissions.Client));
+        expect((await change(TestApp.password, 'senha-nova')).status).toBe(200);
+    });
 });
 
 describe('comércio do próprio usuário', () => {
