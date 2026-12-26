@@ -154,8 +154,8 @@ const lowContrast = () => {
 await mkdir(shots, { recursive: true });
 
 for (const colorScheme of ['light', 'dark']) {
-    for (const width of [320, 375, 768, 1440]) {
-        const height = width < 700 ? 812 : width === 768 ? 1024 : 900;
+    for (const width of [320, 375, 768, 1024, 1440]) {
+        const height = { 320: 812, 375: 812, 768: 1024, 1024: 768, 1440: 900 }[width];
         const { context, page, noise } = await open({ viewport: { width, height }, colorScheme });
         const name = `${engine}-${width}-${colorScheme}`;
 
@@ -199,6 +199,22 @@ for (const colorScheme of ['light', 'dark']) {
                     .filter(([, ratio]) => ratio < 0.4),
             );
             assert.deepEqual(narrow, []);
+        });
+
+        await check(`${name}: filtro com alvo de 44 px e POST /business sem quebra`, async () => {
+            const labels = await page.locator('.filter label').evaluateAll((elements) =>
+                elements.map((element) => element.getBoundingClientRect().toJSON()),
+            );
+            assert.ok(labels.every((label) => label.height >= 44), 'rótulo com menos de 44 px');
+
+            if (width === 375) {
+                assert.equal(new Set(labels.map((label) => Math.round(label.y))).size, 2, 'linhas do filtro');
+            }
+
+            const lines = await page
+                .locator('#rotas p code', { hasText: 'POST /business' })
+                .evaluate((element) => element.getClientRects().length);
+            assert.equal(lines, 1, 'linhas de POST /business');
         });
 
         await page.locator('#with-token').check();
