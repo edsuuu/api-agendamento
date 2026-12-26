@@ -1,7 +1,10 @@
+import { UniqueConstraintError } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { SegmentsEntity } from '../entities/SegmentsEntity';
+import { ISegmentRepository } from '../intefaces/ISegmentRepository';
 
-export class SegmentsRepository {
+export class SegmentsRepository implements ISegmentRepository {
     public constructor(private readonly segmentsEntity = SegmentsEntity) {}
 
     public async createSegment(nameSegment: string): Promise<SegmentsEntity | Error> {
@@ -11,6 +14,10 @@ export class SegmentsRepository {
             });
             return segment;
         } catch (error) {
+            if (error instanceof UniqueConstraintError) {
+                return new Error('Já existe um segmento com esse nome');
+            }
+
             emitConsole(error);
             throw new Error('Error criar segment');
         }
@@ -25,15 +32,9 @@ export class SegmentsRepository {
         }
     }
 
-    public async getSegmentById(segmentId: string): Promise<SegmentsEntity | Error> {
+    public async getSegmentById(segmentId: string): Promise<SegmentsEntity | null> {
         try {
-            const segment = await this.segmentsEntity.findByPk(segmentId);
-
-            if (!segment) {
-                throw new Error('Segmento não encontrado');
-            }
-
-            return segment.dataValues;
+            return await this.segmentsEntity.findByPk(segmentId);
         } catch (error) {
             emitConsole(error);
             throw new Error('Error buscar segmento');

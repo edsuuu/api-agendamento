@@ -4,7 +4,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
 const bcrypt = require('bcrypt');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 
 module.exports = {
     async up(queryInterface, Sequelize) {
@@ -26,7 +26,7 @@ module.exports = {
 
             await queryInterface.bulkInsert('business', [
                 {
-                    id: uuidv4(),
+                    id: randomUUID(),
                     name: 'Lorena Designer',
                     documents: null,
                     address: null,
@@ -39,7 +39,7 @@ module.exports = {
                     updated_at: new Date(),
                 },
                 {
-                    id: uuidv4(),
+                    id: randomUUID(),
                     name: 'Barbearia Douglas',
                     documents: null,
                     address: null,
@@ -52,7 +52,7 @@ module.exports = {
                     updated_at: new Date(),
                 },
                 {
-                    id: uuidv4(),
+                    id: randomUUID(),
                     name: 'Manicure Amanda',
                     documents: null,
                     address: null,

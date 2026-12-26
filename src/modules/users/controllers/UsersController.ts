@@ -99,4 +99,50 @@ export class UserController implements IUserController {
             return ResponseHandler.error(res, 500);
         }
     }
+
+    public async updateProfile(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const { name, number_phone, photo } = req.body;
+
+            const updated = await this.userService.updateProfile(
+                res.locals.user.id,
+                name,
+                number_phone,
+                photo,
+            );
+
+            return ResponseHandler.success(res, 200, updated, 'Dados atualizados com sucesso');
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500);
+        }
+    }
+
+    public async updatePassword(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const { current_password, new_password } = req.body;
+
+            const error = await this.userService.updatePassword(
+                res.locals.user.id,
+                current_password,
+                new_password,
+                req.cookies.sid,
+            );
+
+            if (error) {
+                return ResponseHandler.error(res, 400, error.message);
+            }
+
+            return ResponseHandler.success(res, 200, null, 'Senha alterada com sucesso');
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500);
+        }
+    }
 }

@@ -16,12 +16,10 @@ abstract class BaseLogger {
 
 class Logger extends BaseLogger {
     private logDirectory: string;
-    private currentDate: Date;
 
-    public constructor(logDirectory = 'logs', currentDate?: Date) {
+    public constructor(logDirectory = 'logs') {
         super();
         this.logDirectory = logDirectory;
-        this.currentDate = currentDate ? currentDate : new Date();
         this.createLogDirectory();
     }
 
@@ -32,9 +30,10 @@ class Logger extends BaseLogger {
     }
 
     private getLogFilePath(level: LogLevel): string {
-        const year = this.currentDate.getFullYear();
-        const month = String(this.currentDate.getMonth() + 1).padStart(2, '0');
-        const day = String(this.currentDate.getDate()).padStart(2, '0');
+        const today = new Date();
+        const year = today.getFullYear();
+        const month = String(today.getMonth() + 1).padStart(2, '0');
+        const day = String(today.getDate()).padStart(2, '0');
 
         const logFileName =
             level === LogLevel.ERROR || level === LogLevel.WARN

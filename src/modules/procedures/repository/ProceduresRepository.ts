@@ -12,6 +12,8 @@ export class ProceduresRepository implements IProceduresRepository {
         duration: number,
         price: number,
         business_id: string,
+        photo: string | null,
+        procedures_categories_id: string | null,
     ): Promise<ProceduresEntity> {
         try {
             const data = await this.proceduresEntity.create({
@@ -20,6 +22,8 @@ export class ProceduresRepository implements IProceduresRepository {
                 duration,
                 price,
                 business_id,
+                photo,
+                procedures_categories_id,
             });
 
             return data;
@@ -45,18 +49,26 @@ export class ProceduresRepository implements IProceduresRepository {
         }
     }
 
-    public async verifyExistsProcedureById(idProcedure: string): Promise<boolean> {
+    public async getProcedureById(
+        procedureId: string,
+        business_id: string | null,
+    ): Promise<ProceduresEntity | null> {
         try {
-            const data = await this.proceduresEntity.findOne({
-                where: {
-                    id: idProcedure,
-                },
+            return await this.proceduresEntity.findOne({
+                where: { id: procedureId, business_id },
             });
-
-            return !!data;
         } catch (error) {
             emitConsole(error);
-            throw new Error('Erro ao verificar se existe procedimento por ID');
+            throw new Error('Erro ao buscar procedimento por ID');
+        }
+    }
+
+    public async getPublicProcedureById(procedureId: string): Promise<ProceduresEntity | null> {
+        try {
+            return await this.proceduresEntity.findByPk(procedureId);
+        } catch (error) {
+            emitConsole(error);
+            throw new Error('Erro ao buscar procedimento por ID');
         }
     }
 
@@ -77,31 +89,33 @@ export class ProceduresRepository implements IProceduresRepository {
 
     public async updateProcedure(
         procedureId: string,
+        business_id: string | null,
         updateData: Partial<IUpdateProcedureData>,
     ): Promise<ProceduresEntity | null> {
         try {
             await this.proceduresEntity.update(updateData, {
-                where: { id: procedureId },
+                where: { id: procedureId, business_id },
             });
 
-            const updatedProcedure = await this.proceduresEntity.findByPk(procedureId);
-
-            return updatedProcedure;
+            return await this.getProcedureById(procedureId, business_id);
         } catch (error) {
-            console.log(error);
+            emitConsole(error);
             throw new Error('Erro ao editar procedimentos');
         }
     }
 
-    public async deleteProcedure(procedureId: string): Promise<boolean> {
+    public async deleteProcedure(
+        procedureId: string,
+        business_id: string | null,
+    ): Promise<boolean> {
         try {
             const bool = await this.proceduresEntity.destroy({
-                where: { id: procedureId },
+                where: { id: procedureId, business_id },
             });
 
             return !!bool;
         } catch (error) {
-            console.log(error);
+            emitConsole(error);
             throw new Error('Erro ao deletar procedimentos');
         }
     }

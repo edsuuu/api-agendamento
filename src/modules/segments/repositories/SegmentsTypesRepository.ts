@@ -1,3 +1,5 @@
+import { UniqueConstraintError } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { SegmentsTypesEntity } from '../entities/SegmentsTypesEntity';
 import { ISegmentsTypesRepository } from '../intefaces/ISegmentsTypesRepository';
@@ -16,6 +18,10 @@ export class SegmentsTypesRepository implements ISegmentsTypesRepository {
             });
             return segmentType;
         } catch (error) {
+            if (error instanceof UniqueConstraintError) {
+                return new Error('Já existe um tipo de segmento com esse nome');
+            }
+
             emitConsole(error);
             throw new Error('Error criar segment type');
         }
@@ -31,10 +37,12 @@ export class SegmentsTypesRepository implements ISegmentsTypesRepository {
         }
     }
 
-    public async getSegmentTypes(segment_id: string): Promise<SegmentsTypesEntity[] | Error> {
+    public async getSegmentTypes(
+        segment_id: string | undefined,
+    ): Promise<SegmentsTypesEntity[] | Error> {
         try {
             const segmentTypes = await this.segmentsTypeEntity.findAll({
-                where: { segment_id: segment_id },
+                where: segment_id ? { segment_id } : {},
             });
             return segmentTypes;
         } catch (error) {
@@ -43,15 +51,9 @@ export class SegmentsTypesRepository implements ISegmentsTypesRepository {
         }
     }
 
-    public async getSegmentTypeById(segmentTypeId: string): Promise<SegmentsTypesEntity | Error> {
+    public async getSegmentTypeById(segmentTypeId: string): Promise<SegmentsTypesEntity | null> {
         try {
-            const segmentType = await this.segmentsTypeEntity.findByPk(segmentTypeId);
-
-            if (!segmentType) {
-                throw new Error('Segment type não encontrado');
-            }
-
-            return segmentType.dataValues;
+            return await this.segmentsTypeEntity.findByPk(segmentTypeId);
         } catch (error) {
             emitConsole(error);
             throw new Error('Error ao buscar segment type');

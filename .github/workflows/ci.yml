@@ -1,0 +1,50 @@
+name: CI
+
+on:
+    push:
+        branches: ['work/**']
+    pull_request:
+
+permissions:
+    contents: read
+
+jobs:
+    test:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: ${{ github.run_id }}
+                    MYSQL_DATABASE: agendamento_test
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        env:
+            DB_USER: root
+            DB_PASSWORD: ${{ github.run_id }}
+            DB_DATABASENAME: agendamento_test
+            DB_HOST: 127.0.0.1
+            DB_PORT: 3306
+            SESSION_SECRET: ${{ github.sha }}
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: npm run build
+            - run: npm run migration-all
+            - run: npm test
+            - name: Sobe a API compilada com os dados de exemplo, como no README
+              run: |
+                  npm run seed-all 2>&1 | tee seed.log
+                  if grep -qi error seed.log; then exit 1; fi
+                  npm start &
+                  curl -sf --retry 10 --retry-connrefused --retry-delay 1 http://localhost:3000/api/v1/segments | grep Beleza

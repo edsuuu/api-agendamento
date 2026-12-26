@@ -26,7 +26,11 @@ class Database {
                 host: dbHost,
                 port: parseInt(dbPort, 10),
                 dialect: 'mysql',
-                logging: console.log,
+                logging: process.env.NODE_ENV === 'development' ? console.log : false,
+                // Só na própria máquina: em banco remoto a chave viria pela rede e a senha exige TLS.
+                dialectOptions: {
+                    allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(dbHost),
+                },
 
                 define: {
                     timestamps: true,

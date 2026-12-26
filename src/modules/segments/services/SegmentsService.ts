@@ -11,6 +11,21 @@ export class SegmentsService implements ISegmentsService {
         private readonly segmentsTypesRepository: ISegmentsTypesRepository,
     ) {}
 
+    public async createSegment(name: string): Promise<SegmentsEntity | Error> {
+        return this.segmentsRepository.createSegment(name);
+    }
+
+    public async createSegmentType(
+        name: string,
+        segment_id: string,
+    ): Promise<SegmentsTypesEntity | Error> {
+        if (!(await this.segmentsRepository.getSegmentById(segment_id))) {
+            return new Error('Segmento não existe');
+        }
+
+        return this.segmentsTypesRepository.createSegmentType(name, segment_id);
+    }
+
     public async getAllSegments(): Promise<SegmentsEntity[] | Error> {
         try {
             const segments = await this.segmentsRepository.getAllSegments();
@@ -22,7 +37,7 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getOneSegment(idSegment: string): Promise<SegmentsEntity | Error> {
+    public async getOneSegment(idSegment: string): Promise<SegmentsEntity | null> {
         try {
             const segment = await this.segmentsRepository.getSegmentById(idSegment);
 
@@ -33,7 +48,9 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getAllSegmentsTypes(segment_id: string): Promise<Error | SegmentsTypesEntity[]> {
+    public async getAllSegmentsTypes(
+        segment_id: string | undefined,
+    ): Promise<Error | SegmentsTypesEntity[]> {
         try {
             const segmentsTypes = await this.segmentsTypesRepository.getSegmentTypes(segment_id);
             return segmentsTypes;
@@ -43,7 +60,7 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getOneSegmentType(idSegmentType: string): Promise<Error | SegmentsTypesEntity> {
+    public async getOneSegmentType(idSegmentType: string): Promise<SegmentsTypesEntity | null> {
         try {
             const segmentType =
                 await this.segmentsTypesRepository.getSegmentTypeById(idSegmentType);

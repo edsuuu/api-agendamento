@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 
 import { ResponseHandler } from '../../../config/ResponseHTTP/ResponseHTTP';
+import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { IProceduresController } from '../interfaces/IProceduresController';
 import { IProceduresService } from '../interfaces/IProceduresService';
 
@@ -24,8 +25,31 @@ export class ProceduresController implements IProceduresController {
                 'Todos procedimentos retornados com sucesso',
             );
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
+        }
+    }
+
+    public async getOneProcedure(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const procedure = await this.proceduresService.getOneProcedure(req.params.id);
+
+            if (!procedure) {
+                return ResponseHandler.error(res, 404, 'Procedimento não encontrado');
+            }
+
+            return ResponseHandler.success(
+                res,
+                200,
+                procedure,
+                'Procedimento retornado com sucesso',
+            );
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500, 'Erro ao buscar procedimento');
         }
     }
 
@@ -34,17 +58,13 @@ export class ProceduresController implements IProceduresController {
         res: Response,
     ): Promise<Response<string, Record<string, string>>> {
         try {
-            const { name, description, duration, price } = req.body;
+            const { name, description, duration, price, photo, procedures_categories_id } =
+                req.body;
 
             const { businessId } = res.locals.user;
 
-            const priceFixed = Number(price).toFixed(2);
-            if (price.toString() !== priceFixed) {
-                return ResponseHandler.error(
-                    res,
-                    400,
-                    'O preço deve ter no máximo 2 casas decimais.',
-                );
+            if (!businessId) {
+                return ResponseHandler.error(res, 400, 'Usuário não possui comércio');
             }
 
             const created = await this.proceduresService.createdNewProcedure(
@@ -53,6 +73,8 @@ export class ProceduresController implements IProceduresController {
                 duration,
                 price,
                 businessId,
+                photo,
+                procedures_categories_id,
             );
 
             if (!created) {
@@ -66,7 +88,7 @@ export class ProceduresController implements IProceduresController {
             return ResponseHandler.success(res, 201, created, 'Procedimento criado com sucesso.');
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -76,30 +98,29 @@ export class ProceduresController implements IProceduresController {
         res: Response,
     ): Promise<Response<string, Record<string, string>>> {
         try {
-            const idProcedure = req.params.id;
+            const { id } = req.params;
 
-            if (!idProcedure) {
-                ResponseHandler.error(res, 400, 'Id não informado');
-            }
-
-            const { name, description, duration, price, procedures_categories_id } = req.body;
-
-            // console.log(idProcedure, name, description, duration, price, procedures_categories_id);
+            const { name, description, duration, price, photo, procedures_categories_id } =
+                req.body;
 
             const updated = await this.proceduresService.updateProcedure(
-                String(name),
-                String(description),
-                Number(duration),
-                String(price),
-                String(idProcedure),
-                String(procedures_categories_id),
+                name,
+                description,
+                duration,
+                price,
+                id,
+                res.locals.user.businessId,
+                procedures_categories_id,
+                photo,
             );
+
+            if (!updated) {
+                return ResponseHandler.error(res, 404, 'Procedimento não encontrado');
+            }
 
             if (updated instanceof Error) {
                 return ResponseHandler.error(res, 400, updated.message);
             }
-
-            console.log(updated);
 
             return ResponseHandler.success(
                 res,
@@ -109,7 +130,7 @@ export class ProceduresController implements IProceduresController {
             );
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -121,19 +142,18 @@ export class ProceduresController implements IProceduresController {
         try {
             const { id } = req.params;
 
-            console.log(id);
+            const deleted = await this.proceduresService.deleteProcedure(
+                id,
+                res.locals.user.businessId,
+            );
 
-            const deleted = await this.proceduresService.deleteProcedure(id);
-
-            if (deleted instanceof Error) {
-                return ResponseHandler.error(res, 400, deleted.message);
+            if (!deleted) {
+                return ResponseHandler.error(res, 404, 'Procedimento não encontrado');
             }
-
-            console.log(deleted);
 
             return ResponseHandler.success(res, 200, deleted, 'Procedimento deletado com sucesso.');
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -146,19 +166,22 @@ export class ProceduresController implements IProceduresController {
             const { name } = req.body;
 
             const { businessId } = res.locals.user;
-            console.log(businessId, name);
+
+            if (!businessId) {
+                return ResponseHandler.error(res, 400, 'Usuário não possui comércio');
+            }
 
             const created = await this.proceduresService.createdNewProcedureCategory(
-                String(name),
-                String(businessId),
+                name,
+                businessId,
             );
             if (created instanceof Error) {
                 return ResponseHandler.error(res, 400, created.message);
             }
 
-            return ResponseHandler.success(res, 200, created, 'Categoria criada com sucesso.');
+            return ResponseHandler.success(res, 201, created, 'Categoria criada com sucesso.');
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -184,7 +207,7 @@ export class ProceduresController implements IProceduresController {
                 'Categorias retornadas com sucesso.',
             );
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -198,23 +221,24 @@ export class ProceduresController implements IProceduresController {
 
             const { name } = req.body;
 
-            const updated = await this.proceduresService.updateProcedureCategory(String(name), id);
+            const updated = await this.proceduresService.updateProcedureCategory(
+                name,
+                id,
+                res.locals.user.businessId,
+            );
+
+            if (!updated) {
+                return ResponseHandler.error(res, 404, 'Categoria não encontrada');
+            }
 
             if (updated instanceof Error) {
                 return ResponseHandler.error(res, 400, updated.message);
             }
 
-            console.log(updated);
-
-            return ResponseHandler.success(
-                res,
-                200,
-                updated,
-                'Procedimento atualizado com sucesso.',
-            );
+            return ResponseHandler.success(res, 200, updated, 'Categoria atualizada com sucesso.');
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
@@ -226,17 +250,18 @@ export class ProceduresController implements IProceduresController {
         try {
             const { id } = req.params;
 
-            const deleted = await this.proceduresService.deleteProcedureCategory(id);
+            const deleted = await this.proceduresService.deleteProcedureCategory(
+                id,
+                res.locals.user.businessId,
+            );
 
-            if (deleted instanceof Error) {
-                return ResponseHandler.error(res, 400, deleted.message);
+            if (!deleted) {
+                return ResponseHandler.error(res, 404, 'Categoria não encontrada');
             }
 
-            console.log(deleted);
-
-            return ResponseHandler.success(res, 200, deleted, 'Procedimento deletado com sucesso.');
+            return ResponseHandler.success(res, 200, deleted, 'Categoria deletada com sucesso.');
         } catch (error: any) {
-            console.log(error);
+            emitConsole(error);
             return ResponseHandler.error(res, 400, error.message);
         }
     }
