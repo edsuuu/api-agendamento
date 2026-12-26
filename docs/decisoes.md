@@ -195,3 +195,23 @@ Só o que é caro de desfazer. Cada uma: opções, escolha e motivo.
 
 - Motivo: os testes carregam o TypeScript direto. Só `npm start` prova o `dist` e os seeders que o
   README manda usar.
+
+## 33. O que vai para o log em produção
+
+- Opções: o erro inteiro; nome, mensagem e pilha; o mesmo, com o código no lugar da mensagem
+  quando o erro é do banco.
+- Escolha: a última, em `logs/`, pelo `Logger`, com nível `ERROR`.
+- Motivo: o erro do Sequelize carrega o SQL com os parâmetros, e a mensagem do MySQL repete o
+  valor enviado. O código (`ER_DUP_ENTRY`) e a pilha bastam para achar a causa.
+
+## 34. Limite na troca de senha
+
+- Opções: por IP; por sessão; por usuário.
+- Escolha: por usuário, com as mesmas 5 falhas em 15 minutos do login.
+- Motivo: sessão roubada não pode testar senhas, e trocar de IP ou de sessão não zera a conta.
+  Teto conhecido: quem tem a sessão também consegue bloquear a troca por 15 minutos.
+
+## 35. E-mail de até 254 caracteres no login
+
+- Motivo: é o maior endereço que cabe no padrão de e-mail. O valor vira chave na memória do
+  limite de tentativas, então o maior é recusado com 400 antes de ser guardado.

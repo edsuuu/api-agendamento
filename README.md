@@ -100,8 +100,11 @@ rota que o resolve:
 | `business` | `POST /business`         |
 
 **Login bloqueado (429).** São 5 senhas erradas para o mesmo IP e e-mail, ou 20 para o mesmo IP,
-em 15 minutos. O cabeçalho `Retry-After` traz os segundos de espera. A contagem fica na memória:
-vale para uma instância e zera quando a API reinicia.
+em 15 minutos. O cabeçalho `Retry-After` traz os segundos de espera, e o front consegue lê-lo. A
+contagem fica na memória: vale para uma instância e zera quando a API reinicia.
+
+**Troca de senha bloqueada (429).** São 5 senhas atuais erradas para a mesma pessoa em 15 minutos,
+de qualquer IP ou sessão, com o mesmo `Retry-After`. Acertar zera a contagem.
 
 **Google.** Não é `fetch`: leve a pessoa para `/api/v1/auth/google?accountType=client` (ou
 `business`). Na volta, a API grava o cookie e redireciona para `FRONTEND_URL`, com `?erro=google`
@@ -128,24 +131,24 @@ existe e 500 para erro inesperado.
 
 ### Entrada
 
-| Método | Caminho                 | Quem   | Envia                                  | Responde                                                                                           |
-| ------ | ----------------------- | ------ | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| GET    | `/`                     | todos  |                                        | 200 com um texto fixo, para saber se a API está no ar                                              |
-| POST   | `/auth`                 | todos  | `email`, `password`, `stay_connected?` | 200 com a sessão e o cookie; 400 sem e-mail ou senha; 401 dados errados; 429 tentativas demais     |
-| GET    | `/auth/session`         | logado |                                        | 200 com a sessão                                                                                   |
-| POST   | `/auth/logout`          | logado |                                        | 200, apaga a sessão e o cookie                                                                     |
-| GET    | `/auth/google`          | todos  | na URL: `accountType?`                 | 302 para o Google; 503 sem configuração                                                            |
-| GET    | `/auth/google/callback` | todos  | quem chama é o Google                  | 302 para `FRONTEND_URL`; 403 se o pedido expirou ou não saiu deste navegador; 503 sem configuração |
+| Método | Caminho                 | Quem   | Envia                                  | Responde                                                                                                                             |
+| ------ | ----------------------- | ------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/`                     | todos  |                                        | 200 com um texto fixo, para saber se a API está no ar                                                                                |
+| POST   | `/auth`                 | todos  | `email`, `password`, `stay_connected?` | 200 com a sessão e o cookie; 400 sem e-mail ou senha, ou e-mail com mais de 254 caracteres; 401 dados errados; 429 tentativas demais |
+| GET    | `/auth/session`         | logado |                                        | 200 com a sessão                                                                                                                     |
+| POST   | `/auth/logout`          | logado |                                        | 200, apaga a sessão e o cookie                                                                                                       |
+| GET    | `/auth/google`          | todos  | na URL: `accountType?`                 | 302 para o Google; 503 sem configuração                                                                                              |
+| GET    | `/auth/google/callback` | todos  | quem chama é o Google                  | 302 para `FRONTEND_URL`; 403 se o pedido expirou ou não saiu deste navegador; 503 sem configuração                                   |
 
 ### Usuários
 
-| Método | Caminho              | Quem   | Envia                                                                                      | Responde                                           |
-| ------ | -------------------- | ------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------- |
-| POST   | `/users/client`      | todos  | `name`, `email`, `password`, `number_phone?`, `photo?`                                     | 201 com `id`, `name`, `email`, `permission`; 400   |
-| POST   | `/users/business`    | todos  | `name`, `email`, `password`, `name_business`, `segment_type_id`, `number_phone?`, `photo?` | 201 com `id`, `name`, `email`, `permission`; 400   |
-| POST   | `/users/admin`       | admin  | `name`, `email`, `password`, `number_phone?`, `photo?`                                     | 201 com `id`, `name`, `email`, `permission`; 400   |
-| PUT    | `/users/me`          | logado | `name?`, `number_phone?`, `photo?`                                                         | 200 com `id`, `name`, `number_phone`, `photo`; 400 |
-| PUT    | `/users/me/password` | logado | `new_password`, `current_password` (dispensada se a conta não tem senha)                   | 200; 400 com senha atual errada ou nova curta      |
+| Método | Caminho              | Quem   | Envia                                                                                      | Responde                                                             |
+| ------ | -------------------- | ------ | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| POST   | `/users/client`      | todos  | `name`, `email`, `password`, `number_phone?`, `photo?`                                     | 201 com `id`, `name`, `email`, `permission`; 400                     |
+| POST   | `/users/business`    | todos  | `name`, `email`, `password`, `name_business`, `segment_type_id`, `number_phone?`, `photo?` | 201 com `id`, `name`, `email`, `permission`; 400                     |
+| POST   | `/users/admin`       | admin  | `name`, `email`, `password`, `number_phone?`, `photo?`                                     | 201 com `id`, `name`, `email`, `permission`; 400                     |
+| PUT    | `/users/me`          | logado | `name?`, `number_phone?`, `photo?`                                                         | 200 com `id`, `name`, `number_phone`, `photo`; 400                   |
+| PUT    | `/users/me/password` | logado | `new_password`, `current_password` (dispensada se a conta não tem senha)                   | 200; 400 com senha atual errada ou nova curta; 429 tentativas demais |
 
 Nome tem de 3 a 128 caracteres, `name_business` no mínimo 3, senha no mínimo 6, e o celular é
 brasileiro, de até 15 caracteres. O cadastro não abre sessão: depois dele, faça o login.
@@ -205,7 +208,7 @@ comércio. As rotas de cadastro (`POST /users/...`) não conferem esse formato.
 | Variável                                                          | Obrigatória      | Para que serve                                                                                                                 |
 | ----------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------ |
 | `PORT`                                                            | não (3000)       | Porta da API. O `.env.EXAMPLE` usa 3001                                                                                        |
-| `NODE_ENV`                                                        | sim em produção  | `production` liga o `Secure` do cookie e barra os usuários de exemplo; `development` mostra o SQL                              |
+| `NODE_ENV`                                                        | sim em produção  | `production` liga o `Secure` do cookie, barra os usuários de exemplo e grava os erros em `logs/`; `development` mostra o SQL   |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASENAME` | sim              | Acesso ao MySQL                                                                                                                |
 | `WHITELIST1`, `WHITELIST2`, `WHITELIST3`                          | ao menos uma     | Endereços de front que podem chamar a API                                                                                      |
 | `SESSION_SECRET`                                                  | sim              | Assina o `csrfToken`. Sem ela a API não sobe                                                                                   |

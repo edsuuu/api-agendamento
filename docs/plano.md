@@ -364,8 +364,8 @@ Prova:
 
 - `business.user_id` não é único no banco. `POST /business` trava o usuário e cobre a API, mas um
   índice único seria a garantia; a migration falha se já houver duplicata.
-- `PUT /users/me/password` não limita tentativas de acertar a senha atual.
-- O limite de login fica em memória: vale para uma instância e zera ao reiniciar.
+- Os limites de login e de troca de senha ficam em memória: valem para uma instância e zeram ao
+  reiniciar.
 - Editar procedimento ou categoria não confere nome repetido; só a criação confere.
 - As rotas de cadastro aceitam qualquer texto em `photo`.
 - CPF e CNPJ são conferidos pelo formato, não pelo dígito verificador.
@@ -381,7 +381,7 @@ Prova:
 - [x] Logout apaga a sessão no banco
 - [x] Novo login troca o identificador
 - [x] CSRF: origem e `X-CSRF-Token`
-- [x] Limite de tentativas com 429
+- [x] Limite de tentativas com 429, no login e na troca de senha
 - [x] Google grava sessão e redireciona; `state` aleatório
 - [x] `jsonwebtoken` e `uuid` fora do `package.json`
 - [x] Preço e duração gravados no lugar certo
