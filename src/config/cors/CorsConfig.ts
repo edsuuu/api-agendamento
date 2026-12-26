@@ -12,6 +12,7 @@ export class CorsConfig {
         const corsOptions: CorsOptions = {
             origin: (origin, callback) => this.checkOrigin(origin, callback),
             credentials: true,
+            exposedHeaders: ['Retry-After'],
         };
 
         return cors(corsOptions);

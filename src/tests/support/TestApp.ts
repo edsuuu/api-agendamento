@@ -14,6 +14,7 @@ export interface TestResponse {
     setCookie: string;
     location: string;
     retryAfter: string;
+    exposedHeaders: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     body: any;
 }
@@ -77,6 +78,7 @@ export class TestApp {
             setCookie,
             location: response.headers.get('location') ?? '',
             retryAfter: response.headers.get('retry-after') ?? '',
+            exposedHeaders: response.headers.get('access-control-expose-headers') ?? '',
             body: contentType.includes('application/json') ? JSON.parse(text) : text,
         };
     }

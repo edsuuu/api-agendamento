@@ -281,6 +281,7 @@ describe('proteção contra CSRF', () => {
             headers,
         );
         expect(login.status).toBe(200);
+        expect(login.exposedHeaders).toBe('Retry-After');
 
         const logout = await testApp.request('POST', '/auth/logout', undefined, {
             ...headers,
