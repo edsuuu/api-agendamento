@@ -1,6 +1,8 @@
 import bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
+import fs from 'fs';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
+import { DatabaseError } from 'sequelize';
 
 import { configurePassport } from '../config/authProviders/passport';
 import { SessionEntity } from '../modules/auth/entities/SessionEntity';
@@ -587,5 +589,40 @@ describe('respostas em JSON', () => {
 
         expect(response.status).toBe(500);
         expect(response.body).toEqual({ status: 500, message: 'Erro ao processar requisição' });
+    });
+
+    it('em produção o erro vai para o log sem dado do pedido, e disco cheio não trava a resposta', async () => {
+        const parent = Object.assign(new Error('Incorrect string value: valor-do-pedido'), {
+            code: 'ER_TRUNCATED_WRONG_VALUE',
+            sql: 'SELECT valor-do-pedido',
+            parameters: ['valor-do-pedido'],
+        });
+        jest.spyOn(UserEntity, 'findOne').mockRejectedValueOnce(new DatabaseError(parent));
+        jest.spyOn(console, 'error').mockImplementation();
+        const write = jest.spyOn(fs, 'appendFileSync').mockImplementation(() => {
+            throw new Error('disco cheio');
+        });
+        const environment = process.env.NODE_ENV;
+        process.env.NODE_ENV = 'production';
+
+        try {
+            const response = await testApp.request('POST', '/auth', {
+                email: 'pessoa@example.test',
+                password: 'senha-do-pedido',
+            });
+
+            expect(response.status).toBe(500);
+            expect(response.body).toEqual({ status: 500, message: 'Erro ao processar requisição' });
+        } finally {
+            process.env.NODE_ENV = environment;
+        }
+
+        const [file, line] = write.mock.calls[0];
+        const written = JSON.stringify(write.mock.calls);
+
+        expect(file).toContain('error_warnings.log');
+        expect(line).toContain('[ERROR] SequelizeDatabaseError: ER_TRUNCATED_WRONG_VALUE\n    at ');
+        expect(written).toContain('Erro ao buscar dados do usuário');
+        expect(written).not.toMatch(/do-pedido|pessoa@example/);
     });
 });
