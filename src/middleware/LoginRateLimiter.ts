@@ -5,6 +5,7 @@ import { ResponseHandler } from '../config/ResponseHTTP/ResponseHTTP';
 const WINDOW_IN_MS = 15 * 60 * 1000;
 const MAX_BY_EMAIL = 5;
 const MAX_BY_IP = 20;
+const MAX_EMAIL_LENGTH = 254;
 
 interface IAttempts {
     count: number;
@@ -19,10 +20,16 @@ export class LoginRateLimiter {
     // Conta na chegada e devolve se não foi falha: contar só depois da resposta deixaria
     // passar muitas tentativas enviadas ao mesmo tempo.
     public handle(req: Request, res: Response, next: NextFunction): Response | void {
+        const email = String(req.body.email).trim().toLowerCase();
+
+        if (email.length > MAX_EMAIL_LENGTH) {
+            return ResponseHandler.error(res, 400, 'E-mail inválido.');
+        }
+
         this.removeExpired();
 
         const ipKey = String(req.ip);
-        const emailKey = `${ipKey} ${String(req.body.email).trim().toLowerCase()}`;
+        const emailKey = `${ipKey} ${email}`;
         const blocked = [
             this.blockedUntil(ipKey, MAX_BY_IP),
             this.blockedUntil(emailKey, MAX_BY_EMAIL),
@@ -78,8 +85,14 @@ export class LoginRateLimiter {
     private decrement(key: string): void {
         const attempts = this.attempts.get(key);
 
-        if (attempts) {
-            attempts.count--;
+        if (!attempts) {
+            return;
+        }
+
+        attempts.count--;
+
+        if (attempts.count <= 0) {
+            this.attempts.delete(key);
         }
     }
 

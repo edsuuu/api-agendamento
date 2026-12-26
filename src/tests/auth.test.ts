@@ -5,6 +5,7 @@ import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 import { DatabaseError } from 'sequelize';
 
 import { configurePassport } from '../config/authProviders/passport';
+import { LoginRateLimiter } from '../middleware/LoginRateLimiter';
 import { SessionEntity } from '../modules/auth/entities/SessionEntity';
 import { BusinessEntity } from '../modules/business/entities/BusinessEntity';
 import { UserEntity } from '../modules/users/entities/UserEntity';
@@ -352,6 +353,24 @@ describe('limite de tentativas', () => {
         for (let attempt = 1; attempt <= 6; attempt++) {
             expect((await testApp.request('POST', '/auth', {})).status).toBe(400);
         }
+    });
+
+    it('resposta 400 não deixa nada na memória, nem com e-mail gigante', async () => {
+        const handle = jest.spyOn(LoginRateLimiter.prototype, 'handle');
+        await testApp.request('POST', '/auth', {});
+
+        const attempts: Map<string, unknown> = Reflect.get(handle.mock.contexts[0], 'attempts');
+        attempts.clear();
+
+        for (const body of [
+            {},
+            { email: 'pessoa@example.test' },
+            { email: `${'a'.repeat(255)}@example.test`, password: 'x' },
+        ]) {
+            expect((await testApp.request('POST', '/auth', body)).status).toBe(400);
+        }
+
+        expect(attempts.size).toBe(0);
     });
 });
 
