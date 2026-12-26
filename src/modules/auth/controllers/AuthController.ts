@@ -1,7 +1,9 @@
-import { Request, Response } from 'express';
+import { CookieOptions, Request, Response } from 'express';
 
 import { ResponseHandler } from '../../../config/ResponseHTTP/ResponseHTTP';
+import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { IAuthService } from '../interfaces/IAuthService';
+import { INewSession } from '../interfaces/ISession';
 
 export class AuthController {
     public constructor(private readonly authService: IAuthService) {}
@@ -12,63 +14,91 @@ export class AuthController {
     ): Promise<Response<string, Record<string, string>>> {
         const { email, password, stay_connected } = req.body;
 
+        if (typeof email !== 'string' || typeof password !== 'string') {
+            return ResponseHandler.error(res, 400, 'Informe o e-mail e a senha.');
+        }
+
         try {
-            const authSession = await this.authService.auth(email, password, stay_connected);
-
-            if (!authSession) {
-                return ResponseHandler.error(res, 401, 'Erro ao fazer login');
-            }
-
-            if (authSession instanceof Error) {
-                return ResponseHandler.error(res, 401, authSession.message);
-            }
-
-            return ResponseHandler.success(
-                res,
-                200,
-                { token: authSession },
-                'Login feito com sucesso.',
+            const session = await this.authService.auth(
+                email,
+                password,
+                Boolean(stay_connected),
+                req.cookies.sid,
             );
+
+            return this.respondWithSession(res, session);
         } catch (error) {
+            emitConsole(error);
             return ResponseHandler.error(res, 500);
         }
     }
 
+    // O front abre auth/google?accountType=client ou accountType=business, e o valor volta em state.
     public async authWithGoogle(
         req: Request,
         res: Response,
     ): Promise<Response<string, Record<string, string>>> {
-        // const profile = req.user;
-        const accountType = req.query.state as string;
-        // cada auth via google no front tem q ter 2 caminho para cadastro um para comercio e outro para cliente pois pega pelo parametro esse state, parametro auth/google?accountType=client || auth/google?accountType=business
-
-        console.log('accountType', accountType);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const { _raw }: any = req.user;
-
-        console.log(_raw);
-
         try {
-            const authSession = await this.authService.authWithGoogle(_raw, accountType);
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const { _raw } = req.user as any;
 
-            console.log(authSession);
-
-            if (!authSession) {
-                return ResponseHandler.error(res, 401, 'Erro ao fazer login');
-            }
-
-            if (authSession instanceof Error) {
-                return ResponseHandler.error(res, 401, authSession.message);
-            }
-
-            return ResponseHandler.success(
-                res,
-                200,
-                { token: authSession },
-                'Login feito com sucesso.',
+            const session = await this.authService.authWithGoogle(
+                _raw,
+                String(req.query.state),
+                req.cookies.sid,
             );
+
+            return this.respondWithSession(res, session);
         } catch (error) {
+            emitConsole(error);
             return ResponseHandler.error(res, 500);
         }
+    }
+
+    public session(_req: Request, res: Response): Response<string, Record<string, string>> {
+        return ResponseHandler.success(res, 200, res.locals.session, 'Sessão ativa.');
+    }
+
+    public async logout(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            await this.authService.logout(req.cookies.sid);
+            res.clearCookie('sid', this.cookieOptions());
+
+            return ResponseHandler.success(res, 200, null, 'Sessão encerrada.');
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500);
+        }
+    }
+
+    private respondWithSession(
+        res: Response,
+        session: INewSession | Error,
+    ): Response<string, Record<string, string>> {
+        if (session instanceof Error) {
+            return ResponseHandler.error(res, 401, session.message);
+        }
+
+        const { token, maxAge, user, csrfToken } = session;
+
+        res.cookie('sid', token, { ...this.cookieOptions(), maxAge });
+        res.setHeader('Cache-Control', 'no-store');
+
+        return ResponseHandler.success(res, 200, { user, csrfToken }, 'Login feito com sucesso.');
+    }
+
+    private cookieOptions(): CookieOptions {
+        const sameSite = (process.env.COOKIE_SAMESITE || 'lax') as 'lax' | 'strict' | 'none';
+
+        return {
+            httpOnly: true,
+            path: '/',
+            sameSite,
+            // O navegador recusa SameSite=None sem Secure.
+            secure: process.env.NODE_ENV === 'production' || sameSite === 'none',
+        };
     }
 }

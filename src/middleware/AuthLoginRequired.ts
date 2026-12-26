@@ -1,38 +1,39 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import { Request, Response, NextFunction } from 'express';
-import jwt, { JwtPayload } from 'jsonwebtoken';
 
 import { ResponseHandler } from '../config/ResponseHTTP/ResponseHTTP';
+import { SessionRepository } from '../modules/auth/repository/SessionRepository';
+import { AuthService } from '../modules/auth/services/AuthService';
+import { BusinessRepository } from '../modules/business/repository/BusinessRepository';
+import { UserRepository } from '../modules/users/repository/UserRepository';
 
-export default (req: Request, res: Response, next: NextFunction): Response | void => {
-    const authorization: string | undefined = req.headers.authorization;
+const authService = new AuthService(
+    new UserRepository(),
+    new BusinessRepository(),
+    new SessionRepository(),
+);
 
-    if (!authorization || !authorization.startsWith('Bearer ')) {
-        return ResponseHandler.error(res, 401, 'Usuário não autenticado.');
-    }
+export default async (
+    req: Request,
+    res: Response,
+    next: NextFunction,
+): Promise<Response | void> => {
+    try {
+        const session = await authService.getSession(req.cookies.sid);
 
-    if (authorization && authorization.startsWith('Bearer ')) {
-        const token = authorization.split(' ')[1];
-
-        try {
-            const data: string | JwtPayload = jwt.verify(
-                token,
-                process.env.TOKEN_SECRET as string,
-                {
-                    algorithms: ['HS256'],
-                },
-            );
-
-            const { id, businessId, permission } = data as JwtPayload;
-
-            res.locals.user = { id, businessId, permission };
-
-            res.setHeader('Cache-Control', 'no-store');
-            res.setHeader('Pragma', 'no-cache');
-
-            return next();
-        } catch (error: any) {
-            return ResponseHandler.error(res, 401, error);
+        if (!session) {
+            return ResponseHandler.error(res, 401, 'Usuário não autenticado.');
         }
+
+        const { id, businessId, permission } = session.user;
+
+        res.locals.user = { id, businessId, permission };
+        res.locals.session = session;
+
+        res.setHeader('Cache-Control', 'no-store');
+        res.setHeader('Pragma', 'no-cache');
+
+        return next();
+    } catch (error) {
+        return next(error);
     }
 };

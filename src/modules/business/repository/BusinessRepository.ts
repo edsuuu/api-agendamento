@@ -40,7 +40,7 @@ export class BusinessRepository implements IBusinessRepository {
         }
     }
 
-    public async getIdBusinessWithIdUser(idUser: string): Promise<string | Error> {
+    public async getIdBusinessWithIdUser(idUser: string): Promise<string | undefined> {
         try {
             const data = await this.business.findOne({
                 where: {
