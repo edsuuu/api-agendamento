@@ -1,5 +1,6 @@
 import { Router } from 'express';
 
+import { businessHoursRouter } from '../modules/appointments/router/BusinessHoursRouter';
 import { authRoute } from '../modules/auth/routes/authRoute';
 import { businessRouter } from '../modules/business/routes/businessRouter';
 import { proceduresRouter } from '../modules/procedures/router/ProceduresRouter';
@@ -21,6 +22,7 @@ class Routers {
         this.router.use(`${versionApi}/segments`, segmentsRoute);
         this.router.use(`${versionApi}/business`, businessRouter);
         this.router.use(`${versionApi}/procedures`, proceduresRouter);
+        this.router.use(`${versionApi}/business-hours`, businessHoursRouter);
     }
 
     public getRouter(): Router {
