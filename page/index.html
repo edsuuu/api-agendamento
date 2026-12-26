@@ -42,13 +42,13 @@
                     <p class="mono cookie"><!-- rec:cookie -->Set-Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 21:21:31 GMT; HttpOnly; SameSite=Lax<!-- /rec --></p>
                     <div class="about">
                         <p>
-                            Contas de cliente e de comércio, segmentos, categorias e procedimentos com
-                            preço, duração e foto. TypeScript, Express, Sequelize e MySQL. Abaixo, os
+                            Contas de cliente e de comércio, segmentos, categorias, procedimentos com
+                            preço, duração e foto, horário de funcionamento e agenda. TypeScript, Express, Sequelize e MySQL. Abaixo, os
                             pedidos e as respostas de uma sessão de verdade, gravados contra a API
                             rodando no GitHub Actions.
                         </p>
                         <p>
-                            A agenda, os planos e as assinaturas ainda não existem nesta API.
+                            Os planos e as assinaturas ainda não existem nesta API.
                             <a href="#limites">Ver&nbsp;os&nbsp;limites</a>
                         </p>
                     </div>
@@ -318,7 +318,7 @@ Retry-After: 899
 
             <section id="rotas">
                 <div class="scene dense">
-                    <h2>29 rotas em <span>/api/v1</span></h2>
+                    <h2>36 rotas em <span>/api/v1</span></h2>
                     <p>
                         Resposta certa: <code>{ status, message, resource }</code>. Erro:
                         <code>{ status, message }</code>. Erro de validação:
@@ -333,10 +333,10 @@ Retry-After: 899
                     <fieldset class="filter">
                         <legend>Acesso que a rota exige</legend>
                         <div class="pick">
-                            <label><input type="radio" name="who" id="who-all" checked />todas (29)</label>
-                            <label><input type="radio" name="who" id="who-todos" />sem sessão (13)</label>
-                            <label><input type="radio" name="who" id="who-logado" />logado (4)</label>
-                            <label><input type="radio" name="who" id="who-comercio" />comércio (9)</label>
+                            <label><input type="radio" name="who" id="who-all" checked />todas (36)</label>
+                            <label><input type="radio" name="who" id="who-todos" />sem sessão (15)</label>
+                            <label><input type="radio" name="who" id="who-logado" />logado (8)</label>
+                            <label><input type="radio" name="who" id="who-comercio" />comércio (10)</label>
                             <label><input type="radio" name="who" id="who-admin" />só admin (3)</label>
                         </div>
                     </fieldset>
@@ -538,13 +538,58 @@ Retry-After: 899
                             <td role="cell" data-label="Responde:">200; 404. <strong>Apaga também os procedimentos da categoria</strong></td>
                         </tr>
                     </tbody>
+                    <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Funcionamento e agenda</th></tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /business-hours/:business</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com <code>time_zone</code> e <code>periods</code>; 404</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /business-hours</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"><code>periods</code></td>
+                            <td role="cell" data-label="Responde:">200 com a semana nova; 400 com período inválido ou sobreposto, ou conta sem comércio</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /appointments/slots</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:">na URL: <code>procedure_id</code>, <code>date</code></td>
+                            <td role="cell" data-label="Responde:">200 com os inícios livres do dia; 404</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /appointments</th>
+                            <td role="cell" data-label="Quem:">cliente e comércio</td>
+                            <td role="cell" data-label="Envia:">na URL: <code>from</code>, <code>to</code>, <code>page?</code>, <code>per_page?</code></td>
+                            <td role="cell" data-label="Responde:">200 com <code>items</code>, <code>page</code>, <code>per_page</code> e <code>total</code></td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /appointments</th>
+                            <td role="cell" data-label="Quem:">cliente e comércio</td>
+                            <td role="cell" data-label="Envia:"><code>procedure_id</code>, <code>starts_at</code>, <code>client_name</code> (só o comércio)</td>
+                            <td role="cell" data-label="Responde:">201; 404 com procedimento que não existe ou, para o comércio, de outro; 409 horário indisponível</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /appointments/:id</th>
+                            <td role="cell" data-label="Quem:">cliente e comércio</td>
+                            <td role="cell" data-label="Envia:"><code>starts_at</code></td>
+                            <td role="cell" data-label="Responde:">200; 404; 409 horário indisponível ou estado que não permite</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /appointments/:id/status</th>
+                            <td role="cell" data-label="Quem:">cliente e comércio</td>
+                            <td role="cell" data-label="Envia:"><code>status</code></td>
+                            <td role="cell" data-label="Responde:">200; 403 estado que não é do cliente mudar; 404; 409 estado que não permite</td>
+                        </tr>
+                    </tbody>
                     </table>
                 </div>
             </section>
 
             <section id="dados">
                 <div class="scene">
-                    <h2>Dez tabelas no MySQL</h2>
+                    <h2>Doze tabelas no MySQL</h2>
                     <div class="schema">
                         <div class="table out" id="t-users" style="--at: 2 / 1">
                             <h3>users</h3>
@@ -586,6 +631,18 @@ Retry-After: 899
                             <p>id, name, segment_id</p>
                             <a href="#t-segments">→ segments</a>
                         </div>
+                        <div class="table out" id="t-business_hours" style="--at: 4 / 3">
+                            <h3>business_hours</h3>
+                            <p>id, business_id, weekday, opens_at, closes_at</p>
+                            <a href="#t-business">→ business</a>
+                        </div>
+                        <div class="table" id="t-appointments" style="--at: 4 / 5">
+                            <h3>appointments</h3>
+                            <p>id, business_id, procedure_id, client_id, client_name, procedure_name, price, starts_on, starts_at, ends_at, status</p>
+                            <a href="#t-business">→ business</a>
+                            <a href="#t-procedures">→ procedures</a>
+                            <a href="#t-users">→ users</a>
+                        </div>
                         <div class="table orphan out" id="t-plans" style="--at: 3 / 1">
                             <h3>plans</h3>
                             <p>id, name, description, price, duration_time, duration_type</p>
@@ -603,6 +660,8 @@ Retry-After: 899
                         <i class="wire up business categories" style="--at: 1 / 4"></i>
                         <i class="wire flat business procedures" style="--at: 2 / 4"></i>
                         <i class="wire down business bond" style="--at: 2 / 4"></i>
+                        <i class="wire down business appointments" style="--at: 3 / 4"></i>
+                        <i class="wire flat business hours" style="--at: 4 / 4"></i>
                         <i class="wire side categories procedures" style="--at: 1 / 6"></i>
                         <i class="wire flat bond segments_types" style="--at: 3 / 6"></i>
                         <i class="wire side segments segments_types" style="--at: 2 / 8"></i>
@@ -610,8 +669,9 @@ Retry-After: 899
                     <p class="schema-note">
                         Tracejado: <code>plans</code> e <code>subscriptions</code> têm tabela e nenhuma rota.
                         No banco, apagar uma pessoa apaga as sessões dela, e apagar uma categoria apaga os
-                        procedimentos da categoria. Todas as tabelas têm também <code>created_at</code> e
-                        <code>updated_at</code>.
+                        procedimentos da categoria. O que já está marcado fica. Todas as tabelas têm também <code>created_at</code> e
+                        <code>updated_at</code>. De <code>appointments</code>, o desenho traça só o vínculo com
+                        <code>business</code>; os outros dois estão nas setas.
                     </p>
                 </div>
             </section>
@@ -620,7 +680,7 @@ Retry-After: 899
                 <div class="scene">
                     <h2>O que falta e o que tem limite</h2>
                     <ul class="limits">
-                        <li><p>Agendamento não tem tabela nem rota.</p></li>
+                        <li><p>Cada comércio tem uma agenda só: ainda não há profissionais.</p></li>
                         <li><p>Planos e assinaturas têm tabela e nenhuma rota.</p></li>
                         <li>
                             <p>A ida e volta real do login com Google não foi testada.</p>
@@ -656,12 +716,12 @@ Retry-After: 899
                         <li><code>npm ci</code><span class="soft">Node 24, o mesmo dos testes</span></li>
                         <li><code>cp .env.EXAMPLE .env</code><span class="soft">troque o SESSION_SECRET: <code>openssl rand -hex 32</code></span></li>
                         <li><code>docker compose up -d</code><span class="soft">MySQL na porta 3306. Espere ele aceitar conexão antes do próximo comando</span></li>
-                        <li><code>npm run migration-all</code><span class="soft">cria as dez tabelas</span></li>
+                        <li><code>npm run migration-all</code><span class="soft">cria as doze tabelas</span></li>
                         <li><code>npm run seed-all</code><span class="soft">opcional: dados de exemplo, uma vez só</span></li>
                         <li><code>npm run dev</code><span class="soft">responde em http://localhost:3001/api/v1</span></li>
                     </ol>
                     <p>
-                        <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51973308348">144 testes de integração</a>
+                        <a href="https://github.com/edsuuu/api-agendamento/actions/runs/52008064479">224 testes de integração</a>
                         contra MySQL 8.4 rodam a cada envio.
                     </p>
                 </div>

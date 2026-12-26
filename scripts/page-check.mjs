@@ -320,9 +320,9 @@ await check('sem JavaScript, tudo legível e os seletores funcionam', async () =
         assert.ok(text.includes(piece), piece);
     }
 
-    assert.equal(routes.length, 29);
-    assert.equal(tables.length, 10);
-    assert.ok(text.includes('Agendamento não tem tabela nem rota'));
+    assert.equal(routes.length, 36);
+    assert.equal(tables.length, 12);
+    assert.ok(text.includes('Cada comércio tem uma agenda só'));
     assert.ok(text.includes('Planos e assinaturas têm tabela e nenhuma rota'));
     await page.screenshot({ path: `${shots}/${engine}-375-nojs.png`, fullPage: true });
     await page.locator('#with-token').check();

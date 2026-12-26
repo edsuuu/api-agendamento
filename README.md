@@ -1,8 +1,8 @@
 # API de agendamento
 
 API para comércios que atendem com hora marcada: contas de cliente e de comércio, segmentos,
-categorias e procedimentos com preço, duração e foto. A agenda em si, os planos e as
-assinaturas ainda não existem na API.
+categorias, procedimentos com preço, duração e foto, horário de funcionamento e agenda. Os planos e
+as assinaturas ainda não existem na API.
 
 Feita com TypeScript, Express, Sequelize e MySQL. A entrada é por sessão em cookie.
 
@@ -198,12 +198,60 @@ se não existisse.
 | PUT    | `/procedures/category/edit/:id`   | comércio | `name`                                                                            | 200; 400 com nome repetido; 404                                               |
 | DELETE | `/procedures/delete/category/:id` | comércio |                                                                                   | 200; 404. **Apaga também os procedimentos da categoria**                      |
 
-O nome do procedimento tem de 3 a 100 caracteres, o da categoria de 3 a 50, e `duration` é maior
-que zero. `price` vai com até 2 casas decimais e volta como texto (`"50.00"`). Na criação, `price`
-e `duration` são números; na edição também podem ser texto, e campo vazio não muda nada.
+O nome do procedimento tem de 3 a 100 caracteres, o da categoria de 3 a 50, e `duration`, em
+minutos, é maior que zero. `price` vai com até 2 casas decimais e volta como texto (`"50.00"`). Na
+criação, `price` e `duration` são números; na edição também podem ser texto, e campo vazio não muda
+nada.
 
 `photo` é uma URL http ou https, com até 150 caracteres em procedimento e 255 em usuário e
 comércio. As rotas de cadastro (`POST /users/...`) não conferem esse formato.
+
+### Funcionamento e agenda
+
+| Método | Caminho                     | Quem              | Envia                                                 | Responde                                                                                         |
+| ------ | --------------------------- | ----------------- | ----------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/business-hours/:business` | todos             |                                                       | 200 com `time_zone` e `periods`; 404                                                             |
+| PUT    | `/business-hours`           | comércio          | `periods`                                             | 200 com a semana nova; 400 com período inválido ou sobreposto, ou conta sem comércio             |
+| GET    | `/appointments/slots`       | todos             | na URL: `procedure_id`, `date`                        | 200 com os inícios livres do dia; 404                                                            |
+| GET    | `/appointments`             | cliente, comércio | na URL: `from`, `to`, `page?`, `per_page?`            | 200 com `items`, `page`, `per_page` e `total`                                                    |
+| POST   | `/appointments`             | cliente, comércio | `procedure_id`, `starts_at`, `client_name` (comércio) | 201; 404 com procedimento que não existe ou, para o comércio, de outro; 409 horário indisponível |
+| PUT    | `/appointments/:id`         | cliente, comércio | `starts_at`                                           | 200, e volta para `scheduled`; 404; 409 horário indisponível ou estado que não permite           |
+| PUT    | `/appointments/:id/status`  | cliente, comércio | `status`                                              | 200; 403 estado que não é do cliente mudar; 404; 409 estado que não permite                      |
+
+**Funcionamento.** O `PUT` troca a semana inteira. Um dia pode ter vários períodos, e o dia sem
+período fica fechado. `weekday` vai de 0 (domingo) a 6 (sábado). Quem passa da meia-noite manda dois
+períodos, um até `24:00` e outro desde `00:00` do dia seguinte. Mudar o funcionamento não mexe no que
+já está marcado.
+
+```json
+{
+    "periods": [
+        { "weekday": 1, "opens_at": "09:00", "closes_at": "12:00" },
+        { "weekday": 1, "opens_at": "13:30", "closes_at": "18:00" }
+    ]
+}
+```
+
+**Horários livres.** Os inícios vão de 15 em 15 minutos a partir da abertura, e o serviço precisa
+caber inteiro. `POST` e `PUT` só aceitam um `starts_at` que esteja nessa lista. Se dois pedidos chegam
+juntos para o mesmo horário, um recebe 201 e o outro 409: busque a lista de novo.
+
+**Fuso.** `date`, `from` e `to` são dias no fuso do comércio, que sai do `state` dele; sem `state`, é o
+de São Paulo. As respostas trazem a hora de lá com o fuso (`2035-01-01T09:00:00-03:00`), e o
+`starts_at` enviado precisa trazer o fuso também. O dia de `from` e o de `to` entram na lista, e
+`per_page` vai até 100 (padrão 20).
+
+**Quem vê e muda.** O cliente, só o que marcou; o comércio, só o que é dele. O resto responde 404. O
+admin sem comércio recebe 400. O comércio marca para quem não tem conta, com `client_name`.
+
+| De          | Para                                                                    |
+| ----------- | ----------------------------------------------------------------------- |
+| `scheduled` | `confirmed`, `completed`, `canceled`, `no_show`, ou outro horário       |
+| `confirmed` | `completed`, `canceled`, `no_show`, ou outro horário (vira `scheduled`) |
+
+`completed`, `canceled` e `no_show` são finais. `completed` e `no_show` só valem depois da hora
+marcada. O cliente só remarca e cancela, e até a hora marcada. Cancelar ou marcar falta solta o
+horário.
 
 ## Variáveis de ambiente
 

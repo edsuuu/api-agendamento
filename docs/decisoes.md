@@ -243,3 +243,55 @@ Só o que é caro de desfazer. Cada uma: opções, escolha e motivo.
 - Escolha: tirar, e avisar na linha do Docker para esperar o MySQL.
 - Motivo: colados juntos, a migration roda antes de o MySQL aceitar conexão e o `SESSION_SECRET`
   fica com o valor de exemplo.
+
+## 39. Dois pedidos para o mesmo horário
+
+- Opções: índice único no início; checar e gravar sem trava; travar a linha do comércio.
+- Escolha: toda mudança na agenda trava a linha do comércio (`SELECT ... FOR UPDATE`), relê o que está
+  marcado e só então grava.
+- Motivo: o MySQL não tem restrição de intervalo, e o índice único não vê dois atendimentos que se
+  cruzam com inícios diferentes. Teto conhecido: as mudanças de um mesmo comércio andam em fila.
+
+## 40. Uma agenda por comércio
+
+- Opções: tabela de profissionais; a pessoa dona do comércio como o único profissional.
+- Escolha: a segunda.
+- Motivo: não existe profissional no banco, e só duas tabelas foram autorizadas. Atender duas pessoas
+  ao mesmo tempo pede a tabela de profissionais e a trava por profissional.
+
+## 41. Fuso tirado do estado do comércio
+
+- Opções: coluna de fuso em `business`; fuso único; calcular pelo `state`.
+- Escolha: calcular, com São Paulo quando não há estado.
+- Motivo: sem coluna nova. Teto conhecido: Fernando de Noronha e o oeste do Amazonas ficam com o fuso
+  do resto do estado. Trocar o estado muda a hora mostrada do que já está marcado, não o instante.
+
+## 42. O dia do atendimento fica gravado
+
+- `appointments.starts_on` guarda o dia no fuso do comércio, ao lado de `starts_at` em UTC.
+- Motivo: a listagem do cliente mistura comércios de fusos diferentes, e filtrar por dia em UTC jogaria
+  o atendimento da noite para o dia seguinte.
+
+## 43. O agendamento guarda nome, preço e duração do momento
+
+- Opções: ler do procedimento; copiar ao marcar.
+- Escolha: copiar. `procedure_id` e `client_id` viram nulo se o registro for apagado.
+- Motivo: `DELETE /procedures/delete/:id` e apagar categoria já existem; em cascata, levariam a agenda.
+
+## 44. Só se marca o que a lista de horários mostra
+
+- Escolha: `POST` e `PUT` recalculam os horários livres e exigem que o início esteja neles.
+- Motivo: uma regra só para mostrar e para gravar. Passo fixo de 15 minutos, contado da abertura.
+
+## 45. 409 na agenda
+
+- Os outros módulos respondem 400 para recusa de regra. Aqui, horário tomado e estado que não permite a
+  mudança respondem 409, com mensagem.
+- Motivo: o front precisa separar dado malformado de horário que alguém acabou de marcar.
+
+## 46. O comércio marca com o nome, sem procurar conta
+
+- Opções: aceitar o e-mail ou o `id` de um cliente; aceitar só o nome.
+- Escolha: só o nome.
+- Motivo: procurar conta alheia revelaria quem tem cadastro. O agendamento não aparece para a pessoa
+  se ela tiver conta.
