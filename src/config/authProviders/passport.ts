@@ -11,7 +11,7 @@ export const configurePassport = (): void => {
             {
                 clientID: process.env.GOOGLE_CLIENT_ID,
                 clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
-                callbackURL: `${process.env.BASE_URL}/auth/google/callback`,
+                callbackURL: `${process.env.BASE_URL}/api/v1/auth/google/callback`,
             },
             async (_accessToken, _refreshToken, profile, done) => {
                 try {

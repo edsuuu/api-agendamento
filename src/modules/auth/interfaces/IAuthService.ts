@@ -10,7 +10,7 @@ export interface IAuthService {
     authWithGoogle(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         profile: any,
-        state: string,
+        accountType: string,
         currentToken: unknown,
     ): Promise<INewSession | Error>;
     getSession(token: unknown): Promise<ISession | null>;

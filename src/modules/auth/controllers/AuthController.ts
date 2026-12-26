@@ -1,4 +1,6 @@
-import { CookieOptions, Request, Response } from 'express';
+import { randomBytes } from 'crypto';
+import { CookieOptions, NextFunction, Request, Response } from 'express';
+import passport from 'passport';
 
 import { ResponseHandler } from '../../../config/ResponseHTTP/ResponseHTTP';
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
@@ -26,33 +28,55 @@ export class AuthController {
                 req.cookies.sid,
             );
 
-            return this.respondWithSession(res, session);
+            if (session instanceof Error) {
+                return ResponseHandler.error(res, 401, session.message);
+            }
+
+            const { user, pending, csrfToken } = session;
+            this.setSessionCookie(res, session);
+
+            return ResponseHandler.success(
+                res,
+                200,
+                { user, pending, csrfToken },
+                'Login feito com sucesso.',
+            );
         } catch (error) {
             emitConsole(error);
             return ResponseHandler.error(res, 500);
         }
     }
 
-    // O front abre auth/google?accountType=client ou accountType=business, e o valor volta em state.
-    public async authWithGoogle(
-        req: Request,
-        res: Response,
-    ): Promise<Response<string, Record<string, string>>> {
-        try {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const { _raw } = req.user as any;
+    // O front abre auth/google?accountType=client ou accountType=business.
+    public startGoogle(req: Request, res: Response, next: NextFunction): void {
+        const state = randomBytes(32).toString('base64url');
+        const accountType = String(req.query.accountType || 'client');
 
-            const session = await this.authService.authWithGoogle(
-                _raw,
-                String(req.query.state),
-                req.cookies.sid,
-            );
+        res.cookie('google_state', `${state}.${accountType}`, {
+            ...this.googleStateOptions(),
+            maxAge: 10 * 60 * 1000,
+        });
 
-            return this.respondWithSession(res, session);
-        } catch (error) {
-            emitConsole(error);
-            return ResponseHandler.error(res, 500);
+        passport.authenticate('google', { scope: ['profile', 'email'], state })(req, res, next);
+    }
+
+    public finishGoogle(req: Request, res: Response, next: NextFunction): Response | void {
+        const [state, accountType] = String(req.cookies.google_state ?? '').split('.');
+
+        res.clearCookie('google_state', this.googleStateOptions());
+
+        if (!state || req.query.state !== state) {
+            return ResponseHandler.error(res, 403, 'Login com Google expirado ou inválido.');
         }
+
+        // Sem code, o passport começaria outra ida ao Google em vez de terminar esta.
+        if (!req.query.code) {
+            return this.redirectWithGoogleError(res);
+        }
+
+        passport.authenticate('google', { session: false }, (error: unknown, profile: unknown) =>
+            this.authWithGoogle(req, res, accountType, error, profile),
+        )(req, res, next);
     }
 
     public session(_req: Request, res: Response): Response<string, Record<string, string>> {
@@ -74,20 +98,52 @@ export class AuthController {
         }
     }
 
-    private respondWithSession(
+    private async authWithGoogle(
+        req: Request,
         res: Response,
-        session: INewSession | Error,
-    ): Response<string, Record<string, string>> {
-        if (session instanceof Error) {
-            return ResponseHandler.error(res, 401, session.message);
+        accountType: string,
+        googleError: unknown,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        profile: any,
+    ): Promise<void> {
+        try {
+            if (googleError || !profile) {
+                throw googleError || new Error('O Google recusou o login');
+            }
+
+            const session = await this.authService.authWithGoogle(
+                profile._raw,
+                accountType,
+                req.cookies.sid,
+            );
+
+            if (session instanceof Error) {
+                throw session;
+            }
+
+            this.setSessionCookie(res, session);
+            res.redirect(process.env.FRONTEND_URL as string);
+        } catch (error) {
+            emitConsole(error);
+            this.redirectWithGoogleError(res);
         }
+    }
 
-        const { token, maxAge, user, csrfToken } = session;
-
+    private setSessionCookie(res: Response, { token, maxAge }: INewSession): void {
         res.cookie('sid', token, { ...this.cookieOptions(), maxAge });
         res.setHeader('Cache-Control', 'no-store');
+    }
 
-        return ResponseHandler.success(res, 200, { user, csrfToken }, 'Login feito com sucesso.');
+    private redirectWithGoogleError(res: Response): void {
+        const url = new URL(process.env.FRONTEND_URL as string);
+        url.searchParams.set('erro', 'google');
+
+        res.redirect(url.toString());
+    }
+
+    // Sempre lax: a volta do Google vem de outro site, e strict não mandaria o cookie.
+    private googleStateOptions(): CookieOptions {
+        return { ...this.cookieOptions(), path: '/api/v1/auth/google', sameSite: 'lax' };
     }
 
     private cookieOptions(): CookieOptions {

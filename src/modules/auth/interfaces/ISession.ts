@@ -5,6 +5,11 @@ export interface ISession {
         permission: string;
         businessId: string | null;
     };
+    pending: {
+        password: boolean;
+        phone: boolean;
+        business: boolean;
+    };
     csrfToken: string;
 }
 

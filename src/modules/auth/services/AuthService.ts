@@ -11,6 +11,9 @@ import { ISessionRepository } from '../interfaces/ISessionRepository';
 
 const HOUR_IN_MS = 60 * 60 * 1000;
 
+const INVALID_LOGIN = 'E-mail ou senha inválidos';
+const UNKNOWN_PASSWORD_HASH = '$2b$12$WCbfQ4Dje7SATojCtPZSZeS0U/Vt5sTKmoersXkSac97WSTDVd7dO';
+
 export class AuthService implements IAuthService {
     public constructor(
         private readonly userRepository: IUserRepository,
@@ -18,6 +21,7 @@ export class AuthService implements IAuthService {
         private readonly sessionRepository: ISessionRepository,
     ) {}
 
+    // Sem conta ou sem senha, compara com um hash que ninguém conhece: a resposta leva o mesmo tempo.
     public async auth(
         email: string,
         password: string,
@@ -25,15 +29,13 @@ export class AuthService implements IAuthService {
         currentToken: unknown,
     ): Promise<INewSession | Error> {
         const user = await this.userRepository.getAllDataUser(email);
+        const isPasswordValid = await bcrypt.compare(
+            password,
+            user?.password || UNKNOWN_PASSWORD_HASH,
+        );
 
-        if (!user) {
-            return new Error('Email informado não existe.');
-        }
-
-        const isPasswordValid = await bcrypt.compare(password, String(user.password));
-
-        if (!isPasswordValid) {
-            return new Error('Senha inválida');
+        if (!user?.password || !isPasswordValid) {
+            return new Error(INVALID_LOGIN);
         }
 
         return this.createSession(user, stay_connected, currentToken);
@@ -42,7 +44,7 @@ export class AuthService implements IAuthService {
     public async authWithGoogle(
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         profile: any,
-        state: string,
+        accountType: string,
         currentToken: unknown,
     ): Promise<INewSession | Error> {
         if (typeof profile === 'string') {
@@ -57,7 +59,7 @@ export class AuthService implements IAuthService {
             return this.createSession(existingUser, true, currentToken);
         }
 
-        if (!['client', 'business'].includes(state)) {
+        if (!['client', 'business'].includes(accountType)) {
             return new Error('Usuário não encontrado ou operação inválida');
         }
 
@@ -68,7 +70,7 @@ export class AuthService implements IAuthService {
             picture,
             null,
             randomUUID(),
-            state === 'business' ? Permissions.Costumer : Permissions.Client,
+            accountType === 'business' ? Permissions.Costumer : Permissions.Client,
         );
 
         if (newUser instanceof Error) {
@@ -129,14 +131,20 @@ export class AuthService implements IAuthService {
 
     private async buildSession(user: IUser, token: string): Promise<ISession> {
         const id = String(user.id);
+        const permission = String(user.permission);
         const businessId = await this.businessRepository.getIdBusinessWithIdUser(id);
 
         return {
             user: {
                 id,
                 name: String(user.name),
-                permission: String(user.permission),
+                permission,
                 businessId: businessId ?? null,
+            },
+            pending: {
+                password: !user.password,
+                phone: !user.number_phone,
+                business: permission === Permissions.Costumer && !businessId,
             },
             csrfToken: createHmac('sha256', process.env.SESSION_SECRET as string)
                 .update(token)
