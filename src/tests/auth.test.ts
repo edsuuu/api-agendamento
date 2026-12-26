@@ -1,7 +1,11 @@
+import bcrypt from 'bcrypt';
 import { createHash } from 'crypto';
+import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 
+import { configurePassport } from '../config/authProviders/passport';
 import { SessionEntity } from '../modules/auth/entities/SessionEntity';
 import { BusinessEntity } from '../modules/business/entities/BusinessEntity';
+import { UserEntity } from '../modules/users/entities/UserEntity';
 import { Permissions } from '../modules/users/interfaces/EnumPermissions';
 
 import { TestApp } from './support/TestApp';
@@ -12,6 +16,7 @@ const testApp = new TestApp();
 
 beforeAll(() => testApp.start());
 beforeEach(() => testApp.clean());
+afterEach(() => jest.restoreAllMocks());
 afterAll(() => testApp.stop());
 
 describe('sessão em cookie', () => {
@@ -34,6 +39,7 @@ describe('sessão em cookie', () => {
                 permission: 'client',
                 businessId: null,
             },
+            pending: { password: false, phone: true, business: false },
             csrfToken: expect.stringMatching(/^[0-9a-f]{64}$/),
         });
 
@@ -194,6 +200,343 @@ describe('sessão em cookie', () => {
         expect(response.status).toBe(401);
         expect(response.setCookie).toBe('');
         expect(await SessionEntity.count()).toBe(0);
+    });
+});
+
+describe('proteção contra CSRF', () => {
+    it.each([
+        ['ausente', ''],
+        ['errado', 'f'.repeat(64)],
+        ['de outro tamanho', 'abc'],
+    ])('POST autenticado com X-CSRF-Token %s dá 403 e não executa', async (_name, token) => {
+        await testApp.login(await testApp.createUser(Permissions.Client));
+
+        const response = await testApp.request('POST', '/auth/logout', undefined, {
+            'X-CSRF-Token': token,
+        });
+
+        expect(response.status).toBe(403);
+        expect(await SessionEntity.count()).toBe(1);
+    });
+
+    it.each([
+        ['PUT', '/procedures/edit/1'],
+        ['DELETE', '/procedures/delete/1'],
+    ])('%s %s também exige o token', async (method, path) => {
+        await testApp.login(await testApp.createUser(Permissions.Costumer));
+
+        const response = await testApp.request(method, path, {}, { 'X-CSRF-Token': '' });
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe('Token de CSRF ausente ou inválido.');
+    });
+
+    it('recusa o token de outra sessão e aceita o que GET /auth/session devolve', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+
+        const other = await testApp.login(user);
+        testApp.cookie = '';
+        await testApp.login(user);
+
+        const refused = await testApp.request('POST', '/auth/logout', undefined, {
+            'X-CSRF-Token': other.body.resource.csrfToken,
+        });
+        expect(refused.status).toBe(403);
+
+        const session = await testApp.request('GET', '/auth/session', undefined, {
+            'X-CSRF-Token': '',
+        });
+        expect(session.status).toBe(200);
+
+        const accepted = await testApp.request('POST', '/auth/logout', undefined, {
+            'X-CSRF-Token': session.body.resource.csrfToken,
+        });
+        expect(accepted.status).toBe(200);
+    });
+
+    it.each(['POST', 'PUT', 'PATCH', 'DELETE'])(
+        '%s com Origin fora da lista dá 403 antes de qualquer rota',
+        async (method) => {
+            for (const origin of ['https://fora.test', 'null']) {
+                const response = await testApp.request(method, '/nao-existe', undefined, {
+                    Origin: origin,
+                });
+
+                expect(response.status).toBe(403);
+                expect(response.body.message).toBe('Origem não permitida.');
+            }
+        },
+    );
+
+    it('aceita login e saída com Origin da lista', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        const headers = { Origin: 'http://front.test' };
+
+        const login = await testApp.request(
+            'POST',
+            '/auth',
+            { email: user.dataValues.email, password: TestApp.password },
+            headers,
+        );
+        expect(login.status).toBe(200);
+
+        const logout = await testApp.request('POST', '/auth/logout', undefined, {
+            ...headers,
+            'X-CSRF-Token': login.body.resource.csrfToken,
+        });
+        expect(logout.status).toBe(200);
+    });
+});
+
+describe('limite de tentativas', () => {
+    const wrong = { password: 'outra-senha' };
+
+    it('a sexta senha errada dá 429 com Retry-After, até a janela de 15 minutos passar', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+
+        for (let attempt = 1; attempt <= 5; attempt++) {
+            expect((await testApp.login(user, wrong)).status).toBe(401);
+        }
+
+        const blocked = await testApp.login(user, wrong);
+        expect(blocked.status).toBe(429);
+        expect(Number(blocked.retryAfter)).toBeGreaterThan(14 * 60);
+        expect(Number(blocked.retryAfter)).toBeLessThanOrEqual(15 * 60);
+
+        const sameEmail = { ...wrong, email: ` ${String(user.dataValues.email).toUpperCase()}` };
+        expect((await testApp.login(user, sameEmail)).status).toBe(429);
+        expect((await testApp.login(user)).status).toBe(429);
+
+        const later = Date.now() + 15 * 60 * 1000 + 1000;
+        jest.spyOn(Date, 'now').mockReturnValue(later);
+        expect((await testApp.login(user)).status).toBe(200);
+    });
+
+    it('login certo zera a contagem', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+
+        for (let round = 1; round <= 2; round++) {
+            for (let attempt = 1; attempt <= 4; attempt++) {
+                expect((await testApp.login(user, wrong)).status).toBe(401);
+            }
+
+            expect((await testApp.login(user)).status).toBe(200);
+        }
+    });
+
+    it('tentativas ao mesmo tempo não passam do limite', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        const responses = await Promise.all(
+            Array.from({ length: 12 }, () => testApp.login(user, wrong)),
+        );
+
+        expect(responses.filter(({ status }) => status === 401)).toHaveLength(5);
+        expect(responses.filter(({ status }) => status === 429)).toHaveLength(7);
+    });
+
+    it('o mesmo IP para em 20 falhas, mesmo trocando de e-mail e acertando uma no meio', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        const attempt = (index: number): Promise<{ status: number }> =>
+            testApp.login(user, { ...wrong, email: `pessoa${index}@example.test` });
+
+        await Promise.all(Array.from({ length: 19 }, (_item, index) => attempt(index)));
+        expect((await testApp.login(user)).status).toBe(200);
+        expect((await attempt(19)).status).toBe(401);
+        expect((await attempt(20)).status).toBe(429);
+    }, 30000);
+
+    it('requisição sem os campos não conta como falha', async () => {
+        for (let attempt = 1; attempt <= 6; attempt++) {
+            expect((await testApp.request('POST', '/auth', {})).status).toBe(400);
+        }
+    });
+});
+
+describe('login que não denuncia quem tem conta', () => {
+    it('e-mail inexistente, senha errada e conta sem senha respondem igual', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        const withoutPassword = await testApp.createUser(Permissions.Client);
+        await UserEntity.update(
+            { password: null as unknown as undefined },
+            { where: { id: withoutPassword.dataValues.id } },
+        );
+        const compare = jest.spyOn(bcrypt, 'compare');
+
+        const responses = [
+            await testApp.login(user, { email: 'ninguem@example.test' }),
+            await testApp.login(user, { password: 'outra-senha' }),
+            await testApp.login(withoutPassword),
+            await testApp.login(withoutPassword, { password: 'null' }),
+        ];
+
+        for (const response of responses) {
+            expect(response.status).toBe(401);
+            expect(response.setCookie).toBe('');
+            expect(response.body).toEqual({
+                status: 401,
+                message: 'E-mail ou senha inválidos',
+            });
+        }
+
+        expect(compare).toHaveBeenCalledTimes(4);
+        for (const index of [0, 2, 3]) {
+            expect(bcrypt.getRounds(String(compare.mock.calls[index][1]))).toBe(12);
+        }
+    });
+});
+
+describe('cadastro incompleto', () => {
+    it('calcula do banco o que falta em cada sessão', async () => {
+        const user = await testApp.createUser(Permissions.Costumer);
+        await testApp.login(user);
+
+        const pending = async (): Promise<object> =>
+            (await testApp.request('GET', '/auth/session')).body.resource.pending;
+
+        expect(await pending()).toEqual({ password: false, phone: true, business: true });
+
+        await user.update({ number_phone: '11999990000' });
+        await BusinessEntity.create({ name: 'Comércio de teste', user_id: user.dataValues.id });
+        expect(await pending()).toEqual({ password: false, phone: false, business: false });
+
+        await UserEntity.update(
+            { password: null as unknown as undefined },
+            { where: { id: user.dataValues.id } },
+        );
+        expect(await pending()).toEqual({ password: true, phone: false, business: false });
+    });
+});
+
+// A conversa com o Google é simulada: a ida e volta real depende da credencial do dono.
+describe('entrada pelo Google', () => {
+    const callback = '/auth/google/callback?code=codigo&state=';
+    const profile = {
+        _raw: JSON.stringify({
+            name: 'Pessoa do Google',
+            picture: 'https://example.test/foto.png',
+            email: 'google@example.test',
+        }),
+    };
+
+    beforeAll(() => {
+        process.env.GOOGLE_CLIENT_ID = 'cliente-de-teste';
+        process.env.GOOGLE_CLIENT_SECRET = 'valor-de-teste';
+        process.env.BASE_URL = 'http://api.test';
+        process.env.FRONTEND_URL = 'http://front.test/entrar';
+        configurePassport();
+    });
+
+    afterAll(() => {
+        process.env.GOOGLE_CLIENT_ID = '';
+    });
+
+    const start = async (query = ''): Promise<{ cookie: string; state: string }> => {
+        const response = await testApp.request('GET', `/auth/google${query}`);
+        const state = new URL(response.location).searchParams.get('state') as string;
+
+        return { cookie: response.setCookie.split(';')[0], state };
+    };
+
+    const answerWith = (method: 'success' | 'error', value: unknown): void => {
+        jest.spyOn(GoogleStrategy.prototype, 'authenticate').mockImplementation(function (
+            this: GoogleStrategy,
+        ) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            (this as any)[method](value);
+        });
+    };
+
+    it('sai com state aleatório guardado em cookie HttpOnly de 10 minutos', async () => {
+        const response = await testApp.request('GET', '/auth/google?accountType=business');
+        const location = new URL(response.location);
+        const state = location.searchParams.get('state') as string;
+
+        expect(response.status).toBe(302);
+        expect(location.host).toBe('accounts.google.com');
+        expect(location.searchParams.get('redirect_uri')).toBe(
+            'http://api.test/api/v1/auth/google/callback',
+        );
+        expect(state).toMatch(/^[\w-]{43}$/);
+        expect(response.setCookie).toContain(`google_state=${state}.business;`);
+        expect(response.setCookie).toContain('Max-Age=600;');
+        expect(response.setCookie).toContain('HttpOnly');
+        expect(response.setCookie).toContain('SameSite=Lax');
+        expect((await start()).state).not.toBe(state);
+    });
+
+    it('volta com state diferente, vazio ou sem cookie dá 403 sem abrir sessão', async () => {
+        const { cookie, state } = await start();
+        answerWith('success', profile);
+
+        for (const [cookieSent, stateSent] of [
+            [cookie, 'outro'],
+            [cookie, ''],
+            ['', state],
+            ['', ''],
+            ['', 'undefined'],
+            ['google_state=', ''],
+        ]) {
+            const response = await testApp.request('GET', callback + stateSent, undefined, {
+                Cookie: cookieSent,
+            });
+
+            expect(response.status).toBe(403);
+        }
+
+        expect(await SessionEntity.count()).toBe(0);
+        expect(await UserEntity.count()).toBe(0);
+    });
+
+    it.each([
+        ['client', { password: true, phone: true, business: false }],
+        ['business', { password: true, phone: true, business: true }],
+    ])('volta certa cria a conta %s, grava o cookie e vai para o front', async (type, pending) => {
+        const { cookie, state } = await start(`?accountType=${type}`);
+        answerWith('success', profile);
+
+        const response = await testApp.request('GET', callback + state, undefined, {
+            Cookie: cookie,
+        });
+
+        expect(response.status).toBe(302);
+        expect(response.location).toBe('http://front.test/entrar');
+        expect(response.setCookie).toMatch(/google_state=;/);
+        expect(response.setCookie).toMatch(/sid=[\w-]{43}; Max-Age=432000;/);
+        expect(response.body).not.toContain(testApp.cookie.replace('sid=', ''));
+
+        const session = await testApp.request('GET', '/auth/session');
+        expect(session.body.resource.user.permission).toBe(
+            type === 'business' ? 'costumer' : 'client',
+        );
+        expect(session.body.resource.pending).toEqual(pending);
+    });
+
+    it('erro, recusa da pessoa ou tipo de conta inválido volta ao front com ?erro=google', async () => {
+        for (const [query, path] of [
+            ['', '/auth/google/callback?error=access_denied&state='],
+            ['', '/auth/google/callback?state='],
+            ['', callback],
+            ['?accountType=admin', callback],
+        ]) {
+            const { cookie, state } = await start(query);
+
+            if (query === '') {
+                answerWith('error', new Error('falha do Google'));
+            } else {
+                answerWith('success', profile);
+            }
+
+            const response = await testApp.request('GET', path + state, undefined, {
+                Cookie: cookie,
+            });
+            jest.restoreAllMocks();
+
+            expect(response.status).toBe(302);
+            expect(response.location).toBe('http://front.test/entrar?erro=google');
+            expect(response.setCookie).not.toContain('sid=');
+        }
+
+        expect(await UserEntity.count()).toBe(0);
     });
 });
 

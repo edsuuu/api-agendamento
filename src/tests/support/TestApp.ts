@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt';
-import { randomUUID } from 'crypto';
+import { randomInt, randomUUID } from 'crypto';
 import { Server } from 'http';
 import { AddressInfo } from 'net';
 
@@ -12,6 +12,8 @@ export interface TestResponse {
     status: number;
     contentType: string;
     setCookie: string;
+    location: string;
+    retryAfter: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     body: any;
 }
@@ -19,6 +21,8 @@ export interface TestResponse {
 export class TestApp {
     public static readonly password = 'senha-de-teste';
     public cookie = '';
+    public csrfToken = '';
+    private ip = '';
     private server!: Server;
 
     public async start(): Promise<void> {
@@ -44,14 +48,24 @@ export class TestApp {
 
         const response = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
             method,
-            headers: { 'Content-Type': 'application/json', Cookie: this.cookie, ...headers },
+            redirect: 'manual',
+            headers: {
+                'Content-Type': 'application/json',
+                Cookie: this.cookie,
+                'X-CSRF-Token': this.csrfToken,
+                'X-Forwarded-For': this.ip,
+                ...headers,
+            },
             body: typeof body === 'string' ? body : JSON.stringify(body),
         });
 
         const setCookie = response.headers.get('set-cookie') ?? '';
+        const sessionCookie = response.headers
+            .getSetCookie()
+            .find((cookie) => cookie.startsWith('sid='));
 
-        if (setCookie !== '') {
-            this.cookie = setCookie.split(';')[0];
+        if (sessionCookie) {
+            this.cookie = sessionCookie.split(';')[0];
         }
 
         const text = await response.text();
@@ -61,16 +75,22 @@ export class TestApp {
             status: response.status,
             contentType,
             setCookie,
+            location: response.headers.get('location') ?? '',
+            retryAfter: response.headers.get('retry-after') ?? '',
             body: contentType.includes('application/json') ? JSON.parse(text) : text,
         };
     }
 
     public async login(user: UserEntity, extra: object = {}): Promise<TestResponse> {
-        return this.request('POST', '/auth', {
+        const response = await this.request('POST', '/auth', {
             email: user.dataValues.email,
             password: TestApp.password,
             ...extra,
         });
+
+        this.csrfToken = response.body.resource?.csrfToken ?? '';
+
+        return response;
     }
 
     public async createUser(permission: Permissions): Promise<UserEntity> {
@@ -95,5 +115,7 @@ export class TestApp {
         }
 
         this.cookie = '';
+        this.csrfToken = '';
+        this.ip = `10.${randomInt(256)}.${randomInt(256)}.${randomInt(256)}`;
     }
 }
