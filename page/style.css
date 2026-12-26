@@ -462,7 +462,9 @@ legend {
     color: #0d0f12;
 }
 
-.pick input:focus-visible {
+/* No WebKit, a opção escolhida pela seta não recebe :focus-visible. */
+.pick input:focus {
+    outline: 3px solid var(--focus);
     outline-offset: 5px;
 }
 
