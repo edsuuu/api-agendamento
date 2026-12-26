@@ -87,7 +87,7 @@ h1,
 h2 {
     font-family: var(--display);
     font-weight: 800;
-    line-height: 0.95;
+    line-height: 1.04;
     text-transform: uppercase;
     text-wrap: balance;
 }
@@ -98,6 +98,11 @@ h1 {
 
 h2 {
     font-size: clamp(2.5rem, 7vw, 6rem);
+}
+
+h2 span,
+.schema h3 {
+    text-transform: none;
 }
 
 p {
@@ -141,6 +146,7 @@ p code {
 .sid {
     color: var(--session);
     font-weight: 700;
+    word-break: break-all;
 }
 
 .soft {
@@ -289,6 +295,11 @@ section + section > .scene:not(.flood) {
     font-size: clamp(0.8125rem, 1.5vw, 1.375rem);
 }
 
+.opening .about {
+    display: grid;
+    gap: 1.25rem var(--gap);
+}
+
 /* 1. Cadastro */
 
 .exchange {
@@ -339,14 +350,14 @@ section + section > .scene:not(.flood) {
 
 .derive .value {
     margin-top: 0.5rem;
-    font-size: max(1.125rem, calc(100cqi / (43 * 0.606)));
+    font-size: max(1.125rem, calc(100cqi / (43 * 0.64)));
     font-weight: 700;
     line-height: 1.25;
-    overflow-wrap: anywhere;
+    word-break: break-all;
 }
 
 .derive .from .value {
-    font-size: max(1.125rem, calc((100cqi - var(--thread)) / (64 * 0.606)));
+    font-size: max(1.125rem, calc((100cqi - var(--thread)) / (64 * 0.64)));
 }
 
 /* Os dois fios saem do sid e descem até o nome do valor que nasce dele. */
@@ -364,9 +375,7 @@ section + section > .scene:not(.flood) {
     margin-left: 50%;
 }
 
-.login .prose {
-    display: grid;
-    gap: 1.5rem var(--gap);
+.login > p {
     grid-column: 1 / -1;
 }
 
@@ -481,8 +490,10 @@ legend {
 
 .attempts li {
     display: grid;
-    gap: 0.5rem;
-    padding: 1rem 0 1rem 0.75rem;
+    align-content: start;
+    gap: 0.625rem;
+    padding: 1rem 0 1.25rem 0.75rem;
+    line-height: 1.4;
     background: var(--flood-refuse);
 }
 
@@ -507,10 +518,7 @@ legend {
     grid-template-columns: auto auto;
     justify-content: space-between;
     gap: 1.25rem 0.5rem;
-}
-
-.pair .http {
-    grid-column: 1 / -1;
+    padding-top: 0.75rem;
 }
 
 .struck {
@@ -520,7 +528,7 @@ legend {
 .struck p {
     position: relative;
     max-width: none;
-    font: 700 max(1.125rem, calc(100cqi / (43 * 0.606))) / 1.25 var(--mono);
+    font: 700 max(1.125rem, calc(100cqi / (43 * 0.64))) / 1.25 var(--mono);
     overflow-wrap: anywhere;
 }
 
@@ -529,7 +537,7 @@ legend {
     inset: 0;
     color: transparent;
     font-style: normal;
-    text-decoration: line-through 0.14em var(--refuse);
+    text-decoration: line-through 0.09em var(--refuse);
     user-select: none;
 }
 
@@ -715,9 +723,9 @@ h3 {
     margin-block: var(--gap);
 }
 
-.limits p:first-child {
-    max-width: 34ch;
-    font: 700 clamp(1.5rem, 2.6vw, 2.25rem) / 1.1 var(--display);
+.limits li > p {
+    max-width: none;
+    font: 700 clamp(1.75rem, 4vw, 3.75rem) / 1.08 var(--display);
 }
 
 /* Rodar */
@@ -734,7 +742,7 @@ h3 {
     border-bottom: 1px solid var(--rule);
 }
 
-.commands code {
+.commands li > code {
     font-size: clamp(1rem, 1.7vw, 1.5rem);
     font-weight: 700;
     overflow-wrap: anywhere;
@@ -772,8 +780,7 @@ footer nav {
     color: var(--ink);
 }
 
-footer nav a,
-footer p a {
+footer nav a {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
@@ -788,6 +795,11 @@ footer p a {
         padding: 0.75rem var(--pad);
         border-bottom: 1px solid var(--rule);
         background: var(--ground);
+    }
+
+    .filter legend {
+        position: absolute;
+        clip-path: inset(50%);
     }
 
     .filter .pick {
@@ -851,9 +863,7 @@ footer p a {
 
     .opening .about {
         grid-column: 1 / -1;
-        display: grid;
         grid-template-columns: 7fr 5fr;
-        gap: var(--gap);
     }
 
     .exchange {
@@ -876,12 +886,11 @@ footer p a {
     }
 
     .login {
-        grid-template-columns: auto 1fr;
-        align-items: end;
+        grid-template-columns: auto minmax(0, 1fr);
     }
 
-    .login .prose {
-        grid-template-columns: 7fr 5fr;
+    .login .numeral + p {
+        margin-top: 3rem;
     }
 
     .csrf {
@@ -906,19 +915,27 @@ footer p a {
     }
 
     .other {
-        grid-template-columns: 4fr 8fr;
-        align-items: end;
+        grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    }
+
+    .other h2 {
+        font-size: min(5vw, 6rem);
     }
 
     .other .numeral {
-        margin-right: -4vw;
+        --numeral: min(36vw, 48rem);
+        grid-area: 1 / 2;
         margin-left: auto;
-        --numeral: min(46vw, 48rem);
+        margin-right: calc(var(--pad) * -0.75);
     }
 
     .limit {
-        grid-template-columns: 1fr auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: end;
+    }
+
+    .limit .numeral {
+        grid-area: 3 / 2;
     }
 
     .limit h2,
@@ -992,14 +1009,17 @@ footer p a {
         opacity: 0.28;
     }
 
-    .limits li {
-        grid-template-columns: 6fr 6fr;
-        align-items: baseline;
+    .limits li:has(.stack) {
+        grid-template-columns: 1fr 1fr;
     }
+}
 
-    /* Cada fio ocupa a coluna estreita entre duas tabelas, ligado ao traço de cima delas. */
+/* Cada fio ocupa a coluna estreita entre duas tabelas, na altura do nome delas. */
+@media (min-width: 75rem) {
     .schema {
+        --line: 1.375rem;
         --row: 3.5rem;
+        --wire: 2px solid var(--ink);
         grid-template-columns: 1fr 4rem 1fr 4rem 1fr 4rem 1fr 2rem;
         gap: var(--row) 0;
     }
@@ -1009,52 +1029,71 @@ footer p a {
         grid-area: var(--at);
     }
 
+    .schema .table {
+        border: 0;
+    }
+
+    .schema .out h3 {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    .schema .out h3::after {
+        content: '';
+        flex: 1;
+        border-top: var(--wire);
+    }
+
+    .schema .orphan h3::after,
+    .wire.dashed {
+        --wire: 2px dashed var(--ink);
+    }
+
     .wire {
         display: block;
-        margin-bottom: calc(var(--row) * -1 - 2px);
-        border: 0 solid var(--ink);
+        margin: calc(var(--line) - 1px) 0 calc((var(--row) + var(--line) + 1px) * -1);
         pointer-events: none;
     }
 
     .wire.flat {
         height: 0;
+        margin-right: 0.75rem;
         margin-bottom: 0;
-        border-top-width: 2px;
+        border-top: var(--wire);
     }
 
     .wire.down,
     .wire.up {
+        margin-right: 0.75rem;
         margin-left: 50%;
-        border-left-width: 2px;
+        border-left: var(--wire);
     }
 
     .wire.down {
-        border-bottom-width: 2px;
+        border-bottom: var(--wire);
     }
 
     .wire.up {
-        border-top-width: 2px;
+        border-top: var(--wire);
     }
 
     .wire.side {
         margin-right: 50%;
-        border-width: 2px 2px 2px 0;
+        border: var(--wire);
+        border-left: 0;
     }
 
-    .wire.dashed {
-        border-style: dashed;
-    }
-
-    .schema:has([id='t-users']:is(:hover, :focus-within)) .users,
-    .schema:has([id='t-sessions']:is(:hover, :focus-within)) .sessions,
-    .schema:has([id='t-business']:is(:hover, :focus-within)) .business,
-    .schema:has([id='t-segments']:is(:hover, :focus-within)) .segments,
-    .schema:has([id='t-segments_types']:is(:hover, :focus-within)) .segments_types,
-    .schema:has([id='t-business_segments_types']:is(:hover, :focus-within)) .bond,
-    .schema:has([id='t-procedures_categories']:is(:hover, :focus-within)) .categories,
-    .schema:has([id='t-procedures']:is(:hover, :focus-within)) .procedures,
-    .schema:has([id='t-plans']:is(:hover, :focus-within)) .plans,
-    .schema:has([id='t-subscriptions']:is(:hover, :focus-within)) .subscriptions {
+    .schema:has(#t-users:is(:hover, :focus-within)) .users,
+    .schema:has(#t-sessions:is(:hover, :focus-within)) .sessions,
+    .schema:has(#t-business:is(:hover, :focus-within)) .business,
+    .schema:has(#t-segments:is(:hover, :focus-within)) .segments,
+    .schema:has(#t-segments_types:is(:hover, :focus-within)) .segments_types,
+    .schema:has(#t-business_segments_types:is(:hover, :focus-within)) .bond,
+    .schema:has(#t-procedures_categories:is(:hover, :focus-within)) .categories,
+    .schema:has(#t-procedures:is(:hover, :focus-within)) .procedures,
+    .schema:has(#t-plans:is(:hover, :focus-within)) .plans,
+    .schema:has(#t-subscriptions:is(:hover, :focus-within)) .subscriptions {
         z-index: 1;
         border-color: var(--session);
     }
@@ -1086,7 +1125,7 @@ footer p a {
         transition: clip-path 700ms cubic-bezier(0.2, 0, 0, 1) 200ms;
     }
 
-    .js .opening.is-in .cookie {
+    .js .is-in .cookie {
         clip-path: inset(0);
     }
 
@@ -1155,7 +1194,7 @@ footer p a {
     }
 
     .js .leaving.is-in .numeral.no {
-        clip-path: inset(0);
+        clip-path: inset(-0.1em 0);
     }
 
     .routes tr {

@@ -74,7 +74,10 @@ async function open(options = {}, init) {
     }
 
     await page.goto(url, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
+
+    if (options.javaScriptEnabled !== false) {
+        await page.evaluate(() => document.fonts.ready);
+    }
 
     return { context, page, noise };
 }
@@ -91,6 +94,18 @@ async function scrollThrough(page) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.waitForTimeout(100);
 }
+
+const hiddenParts = () =>
+    [...document.querySelectorAll('main *')]
+        .filter((element) => {
+            const { opacity, clipPath } = getComputedStyle(element);
+
+            return (
+                !element.matches('input, legend') &&
+                (opacity !== '1' || !/^none$|^inset\((0|-)/.test(clipPath) || /100%/.test(clipPath))
+            );
+        })
+        .map((element) => element.className || element.tagName);
 
 const lowContrast = () => {
     const parse = (color) => color.match(/[\d.]+/g).map(Number);
@@ -153,7 +168,7 @@ for (const colorScheme of ['light', 'dark']) {
                 window.innerWidth,
             ]);
             assert.ok(size[0] <= size[1], `scrollWidth ${size[0]} > ${size[1]}`);
-            assert.equal(await page.locator('[data-reveal]:not(.is-in)').count(), 0);
+            assert.deepEqual(await page.evaluate(hiddenParts), []);
             await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
             assert.deepEqual(noise, []);
         });
@@ -299,15 +314,7 @@ await check('sem JavaScript, tudo legível e os seletores funcionam', async () =
 
 await check('movimento reduzido: sem animação e nada escondido', async () => {
     const { context, page } = await open({ reducedMotion: 'reduce' });
-    const hidden = await page.evaluate(() =>
-        [...document.querySelectorAll('main *')]
-            .filter((element) => {
-                const { opacity, clipPath } = getComputedStyle(element);
-
-                return !element.matches('input') && (opacity !== '1' || clipPath !== 'none');
-            })
-            .map((element) => element.className),
-    );
+    const hidden = await page.evaluate(hiddenParts);
     assert.equal(await page.evaluate(() => document.getAnimations().length), 0);
     assert.deepEqual(hidden, []);
     await page.screenshot({ path: `${shots}/${engine}-1440-reduced.png`, fullPage: true });

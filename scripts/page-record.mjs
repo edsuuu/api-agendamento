@@ -195,7 +195,7 @@ async function record() {
     const today = new Date().toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' });
 
     return {
-        'opening-request': `<b>POST</b> ${logged.path} ${escapeHtml(JSON.stringify(logged.body))}`,
+        'opening-request': `<b>POST</b> ${logged.path} ${escapeHtml(JSON.stringify(logged.body)).replaceAll(',', ',<wbr>')}`,
         cookie: `Set-Cookie: ${mark(logged.cookie)}`,
         'status-register': registered.status,
         'status-login': logged.status,
