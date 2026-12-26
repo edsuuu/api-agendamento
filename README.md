@@ -196,9 +196,9 @@ se não existisse.
 | PUT    | `/procedures/category/edit/:id`   | comércio | `name`                                                                            | 200; 400 com nome repetido; 404                                               |
 | DELETE | `/procedures/delete/category/:id` | comércio |                                                                                   | 200; 404. **Apaga também os procedimentos da categoria**                      |
 
-O nome do procedimento tem no mínimo 3 caracteres e `duration` é maior que zero. `price` vai com
-até 2 casas decimais e volta como texto (`"50.00"`). Na criação, `price` e `duration` são
-números; na edição também podem ser texto, e campo vazio não muda nada.
+O nome do procedimento tem de 3 a 100 caracteres, o da categoria de 3 a 50, e `duration` é maior
+que zero. `price` vai com até 2 casas decimais e volta como texto (`"50.00"`). Na criação, `price`
+e `duration` são números; na edição também podem ser texto, e campo vazio não muda nada.
 
 `photo` é uma URL http ou https, com até 150 caracteres em procedimento e 255 em usuário e
 comércio. As rotas de cadastro (`POST /users/...`) não conferem esse formato.

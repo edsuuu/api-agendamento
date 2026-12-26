@@ -184,6 +184,20 @@ describe('categorias', () => {
     });
 });
 
+describe('falha do banco em procedimentos', () => {
+    it.each([
+        [ProceduresEntity, 'Erro ao buscar procedimentos', ''],
+        [ProcedureCategoryEntity, 'Erro ao buscar categorias', 'category/'],
+    ])('a listagem de %p responde 500 com "%s"', async (entity, message, path) => {
+        jest.spyOn(entity, 'findAll').mockRejectedValueOnce(new Error('detalhe interno'));
+
+        const response = await testApp.request('GET', `/procedures/${path}${randomUUID()}`);
+
+        expect(response.status).toBe(500);
+        expect(response.body).toEqual({ status: 500, message });
+    });
+});
+
 describe('nome repetido na edição', () => {
     it.each([
         {
@@ -298,6 +312,24 @@ describe('cadastro', () => {
         expect(response.status).toBe(400);
         expect(response.contentType).toContain('application/json');
         expect(response.body.errors.length).toBeGreaterThan(0);
+    });
+
+    it('a mensagem diz que tipo de conta foi criado', async () => {
+        const segment_type_id = (await createSegmentType()).dataValues.id;
+        await testApp.login(await testApp.createUser(Permissions.Admin));
+        const signUp = async (type: string): Promise<string> =>
+            (
+                await testApp.request('POST', `/users/${type}`, {
+                    ...person,
+                    email: `${type}@example.test`,
+                    name_business: 'Barbearia de teste',
+                    segment_type_id,
+                })
+            ).body.message;
+
+        expect(await signUp('client')).toBe('Usuário cliente criado com sucesso');
+        expect(await signUp('business')).toBe('Usuário comércio criado com sucesso');
+        expect(await signUp('admin')).toBe('Usuário admin criado com sucesso');
     });
 
     it('campo com outro tipo dá 400', async () => {
