@@ -226,3 +226,20 @@ Só o que é caro de desfazer. Cada uma: opções, escolha e motivo.
 - Autoridade própria do provedor entra por `NODE_EXTRA_CA_CERTS`, que é do Node; não há variável nossa.
 - A opção está escrita em `database.ts` e em `sequelize.config.js`, como já era com
   `allowPublicKeyRetrieval`: o segundo é JavaScript e não vai para o `dist`. Um teste cobre os dois.
+
+## 37. A página mostra uma sessão gravada, não prints
+
+- Opções: prints de um cliente HTTP; exemplos escritos à mão; pedidos e respostas gravados.
+- Escolha: gravados. `scripts/page-record.mjs` roda contra a API no GitHub Actions e reescreve os
+  blocos `<!-- rec:nome -->` de `page/index.html`. O hash do identificador é lido da tabela `sessions`.
+- Motivo: a API não tem tela, e exemplo escrito à mão envelhece sem ninguém notar. O workflow
+  `page.yml` grava de novo em cada pull request que toca a API e falha se a resposta mudou.
+- Quando falhar: baixe o artefato `page-recording`, confira e troque o `page/index.html`.
+- O `sid` e o `csrfToken` da página são de uma sessão encerrada, num banco que não existe mais.
+
+## 38. A página não copia os seis comandos de uma vez
+
+- Opções: manter o botão, com healthcheck e `docker compose up -d --wait`; tirar o botão.
+- Escolha: tirar, e avisar na linha do Docker para esperar o MySQL.
+- Motivo: colados juntos, a migration roda antes de o MySQL aceitar conexão e o `SESSION_SECRET`
+  fica com o valor de exemplo.

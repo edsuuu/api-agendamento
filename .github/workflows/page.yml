@@ -1,0 +1,77 @@
+name: Page
+
+on:
+    pull_request:
+        paths: ['page/**', 'scripts/**', 'src/**', '.github/workflows/page.yml']
+    workflow_dispatch:
+
+permissions:
+    contents: read
+
+jobs:
+    record:
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        services:
+            mysql:
+                image: mysql:8.4
+                env:
+                    MYSQL_ROOT_PASSWORD: ${{ github.run_id }}
+                    MYSQL_DATABASE: agendamento
+                ports:
+                    - 3306:3306
+                options: >-
+                    --health-cmd "mysqladmin ping -h 127.0.0.1"
+                    --health-interval 5s
+                    --health-timeout 5s
+                    --health-retries 20
+        env:
+            DB_USER: root
+            DB_PASSWORD: ${{ github.run_id }}
+            DB_DATABASENAME: agendamento
+            DB_HOST: 127.0.0.1
+            DB_PORT: 3306
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+                  cache: npm
+            - run: npm ci
+            - run: npm run build
+            - run: npm run migration-all
+            - run: npm run seed-all
+            - name: Grava a sessão e compara com a página
+              env:
+                  RECORDED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+              run: |
+                  export SESSION_SECRET="$(openssl rand -hex 32)"
+                  npm start &
+                  curl -sf --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000/api/v1/
+                  node scripts/page-record.mjs --check
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: page-recording
+                  path: page/index.html
+
+    screens:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        strategy:
+            fail-fast: false
+            matrix:
+                engine: [chromium, firefox, webkit]
+        steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-node@v7
+              with:
+                  node-version: 24
+            - run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.66.1
+            - run: npx playwright install --with-deps ${{ matrix.engine }}
+            - run: node scripts/page-check.mjs ${{ matrix.engine }}
+            - uses: actions/upload-artifact@v7
+              if: always()
+              with:
+                  name: page-screens-${{ matrix.engine }}
+                  path: page-screens

@@ -6,6 +6,8 @@ assinaturas ainda não existem na API.
 
 Feita com TypeScript, Express, Sequelize e MySQL. A entrada é por sessão em cookie.
 
+Uma sessão gravada, do cadastro à saída, está em https://edsuuu.github.io/api-agendamento/.
+
 ## Como subir
 
 Precisa de Node (os testes rodam no 24) e de Docker para o MySQL.
@@ -13,7 +15,7 @@ Precisa de Node (os testes rodam no 24) e de Docker para o MySQL.
 ```sh
 npm ci
 cp .env.EXAMPLE .env       # troque o SESSION_SECRET: openssl rand -hex 32
-docker compose up -d       # MySQL na porta 3306, com o banco saas_agendamento
+docker compose up -d       # MySQL na porta 3306; espere ele aceitar conexão antes de seguir
 npm run migration-all
 npm run seed-all           # opcional: dados de exemplo, uma vez só
 npm run dev
@@ -190,7 +192,7 @@ se não existisse.
 | GET    | `/procedures/id/:id`              | todos    |                                                                                   | 200; 404                                                                      |
 | GET    | `/procedures/category/:business`  | todos    |                                                                                   | 200 com as categorias do comércio                                             |
 | POST   | `/procedures/create`              | comércio | `name`, `description`, `duration`, `price`, `photo?`, `procedures_categories_id?` | 201; 400 com nome repetido, categoria de outro comércio ou conta sem comércio |
-| PUT    | `/procedures/edit/:id`            | comércio | qualquer campo da criação                                                         | 200; 400 com nome repetido; 404                                               |
+| PUT    | `/procedures/edit/:id`            | comércio | qualquer campo da criação                                                         | 200; 400 com nome repetido ou categoria de outro comércio; 404                |
 | DELETE | `/procedures/delete/:id`          | comércio |                                                                                   | 200; 404                                                                      |
 | POST   | `/procedures/create/category`     | comércio | `name`                                                                            | 201; 400 com nome repetido ou conta sem comércio                              |
 | PUT    | `/procedures/category/edit/:id`   | comércio | `name`                                                                            | 200; 400 com nome repetido; 404                                               |

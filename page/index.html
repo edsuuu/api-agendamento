@@ -1,0 +1,687 @@
+<!doctype html>
+<html lang="pt-BR">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>api-agendamento: uma sessão gravada, do cadastro à saída</title>
+        <meta
+            name="description"
+            content="API de agendamento para comércios em TypeScript, Express, Sequelize e MySQL. Pedidos e respostas de uma sessão de verdade, gravados contra a API."
+        />
+        <meta name="color-scheme" content="light dark" />
+        <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+        <link rel="preload" href="fonts/big-shoulders-display.woff2" as="font" type="font/woff2" crossorigin />
+        <link rel="stylesheet" href="style.css" />
+        <script>
+            document.documentElement.classList.add('js');
+            try {
+                const theme = localStorage.getItem('theme');
+                if (theme) document.documentElement.dataset.theme = theme;
+            } catch {}
+        </script>
+        <script src="page.js" defer onerror="document.documentElement.classList.remove('js')"></script>
+    </head>
+    <body>
+        <a class="skip" href="#conteudo">Ir para o conteúdo</a>
+        <header class="bar">
+            <a class="name" href="#conteudo">api-agendamento</a>
+            <a class="wide" href="#sessao">Sessão</a>
+            <a href="#rotas">Rotas</a>
+            <a class="wide" href="#dados">Dados</a>
+            <a class="wide" href="#limites">Limites</a>
+            <a class="wide" href="https://github.com/edsuuu/api-agendamento">Código</a>
+            <button type="button" id="theme">Tema</button>
+        </header>
+
+        <main id="conteudo">
+            <section data-reveal class="opening-section">
+                <div class="scene opening">
+                    <p class="mono line"><!-- rec:opening-request --><b>POST</b> /api/v1/auth {"email":"rafa@example.com",<wbr>"password":"senha-de-exemplo"}<!-- /rec --></p>
+                    <span class="numeral"><!-- rec:status-login -->200<!-- /rec --></span>
+                    <h1>API de agendamento para comércios: uma sessão gravada, do cadastro à saída</h1>
+                    <p class="mono cookie"><!-- rec:cookie -->Set-Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 21:21:31 GMT; HttpOnly; SameSite=Lax<!-- /rec --></p>
+                    <div class="about">
+                        <p>
+                            Contas de cliente e de comércio, segmentos, categorias e procedimentos com
+                            preço, duração e foto. TypeScript, Express, Sequelize e MySQL. Abaixo, os
+                            pedidos e as respostas de uma sessão de verdade, gravados contra a API
+                            rodando no GitHub Actions.
+                        </p>
+                        <p>
+                            A agenda, os planos e as assinaturas ainda não existem nesta API.
+                            <a href="#limites">Ver&nbsp;os&nbsp;limites</a>
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section data-reveal>
+                <div class="scene exchange">
+                    <div class="stack">
+                        <h2>O comércio se cadastra</h2>
+                        <p>
+                            O cadastro cria a pessoa, o comércio e o vínculo com o segmento. Ele não abre
+                            sessão: depois dele vem o login.
+                        </p>
+                        <p class="mono"><!-- rec:segment --><b>GET</b> /api/v1/segments/types
+Barbearia: d1f0c0b4-3886-4fbf-b2ab-9f7dc69744ea<!-- /rec --></p>
+                        <pre class="http"><!-- rec:register-request --><b>POST</b> /api/v1/users/business
+Content-Type: application/json
+
+{
+  "name": "Rafa Monteiro",
+  "email": "rafa@example.com",
+  "password": "senha-de-exemplo",
+  "name_business": "Barbearia Aurora",
+  "segment_type_id": "d1f0c0b4-3886-4fbf-b2ab-9f7dc69744ea"
+}<!-- /rec --></pre>
+                    </div>
+                    <div class="stack">
+                        <span class="numeral"><!-- rec:status-register -->201<!-- /rec --></span>
+                        <pre class="http"><!-- rec:register-response --><b>HTTP/1.1 201 Created</b>
+
+{
+  "status": 201,
+  "message": "Usuário comércio criado com sucesso",
+  "resource": {
+    "id": "db3f76c7-4323-45cc-8053-de295a983d35",
+    "name": "Rafa Monteiro",
+    "email": "rafa@example.com",
+    "permission": "costumer"
+  }
+}<!-- /rec --></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section id="sessao">
+                <div class="scene login-head">
+                    <h2>O login grava um cookie que o JavaScript não lê</h2>
+                    <pre class="http"><!-- rec:login-request --><b>POST</b> /api/v1/auth
+Content-Type: application/json
+
+{
+  "email": "rafa@example.com",
+  "password": "senha-de-exemplo"
+}<!-- /rec --></pre>
+                </div>
+                <div data-reveal>
+                    <div class="scene flood curtain login">
+                        <div class="stack">
+                            <span class="numeral"><!-- rec:status-login -->200<!-- /rec --></span>
+                            <p>
+                                Não há token de acesso no corpo nem cabeçalho Authorization. O banco guarda
+                                só o SHA-256 do identificador, então quem ler a tabela não consegue se
+                                passar por ninguém. A sessão dura 4 horas, ou 5 dias com
+                                <code>stay_connected</code>.
+                            </p>
+                        </div>
+                        <div class="stack">
+                            <pre class="http"><!-- rec:login-response --><b>HTTP/1.1 200 OK</b>
+Set-Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 21:21:31 GMT; HttpOnly; SameSite=Lax
+
+{
+  "status": 200,
+  "message": "Login feito com sucesso.",
+  "resource": {
+    "user": {
+      "id": "db3f76c7-4323-45cc-8053-de295a983d35",
+      "name": "Rafa Monteiro",
+      "permission": "costumer",
+      "businessId": "e89df11c-ba3e-4bca-9367-d678d6f5e705"
+    },
+    "pending": {
+      "password": false,
+      "phone": true,
+      "business": false
+    },
+    "csrfToken": "<span class="sid">c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887</span>"
+  }
+}<!-- /rec --></pre>
+                            <p><code>pending</code> diz o que falta no cadastro. Aqui falta o celular.</p>
+                        </div>
+                        <div class="derive">
+                            <div class="source">
+                                <p class="name">sid</p>
+                                <p>Fica no navegador. 43 caracteres, de 32 bytes aleatórios.</p>
+                                <p class="value"><!-- rec:sid -->r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs<!-- /rec --></p>
+                            </div>
+                            <i class="thread first" aria-hidden="true"></i>
+                            <i class="thread" aria-hidden="true"></i>
+                            <div class="from">
+                                <p class="name">sha256(sid)</p>
+                                <p>Fica na tabela sessions. 64 caracteres, lidos do banco durante a gravação.</p>
+                                <p class="value"><!-- rec:hash -->0e82151d7a95a9b6d9e7b6a01e720e246c50dd102ba83c8594000e1f1690436f<!-- /rec --></p>
+                            </div>
+                            <div class="from">
+                                <p class="name">csrfToken = hmac(SESSION_SECRET, sid)</p>
+                                <p>Volta no corpo do login. 64 caracteres.</p>
+                                <p class="value"><!-- rec:csrf -->c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887<!-- /rec --></p>
+                            </div>
+                        </div>
+                        <p>
+                            Os três valores são reais. A sessão foi encerrada na própria gravação, e o banco
+                            dela deixou de existir no fim da execução.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section data-reveal>
+                <div class="scene flood no curtain csrf">
+                    <h2>O pedido que altera dado exige o cabeçalho</h2>
+                    <div class="stack">
+                        <p>
+                            Todo POST, PUT, PATCH e DELETE com sessão leva o <code>csrfToken</code> no
+                            cabeçalho. Ele muda a cada login e não autentica ninguém sozinho.
+                        </p>
+                        <fieldset>
+                            <legend>O mesmo pedido, enviado</legend>
+                            <div class="pick">
+                                <label><input type="radio" name="token" id="without-token" checked />sem X-CSRF-Token</label>
+                                <label><input type="radio" name="token" id="with-token" />com X-CSRF-Token</label>
+                            </div>
+                        </fieldset>
+                        <pre class="http without"><!-- rec:refused-request --><b>POST</b> /api/v1/procedures/create
+Content-Type: application/json
+Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>
+
+{
+  "name": "Corte de cabelo",
+  "description": "Máquina ou tesoura",
+  "duration": 30,
+  "price": 50
+}<!-- /rec --></pre>
+                        <pre class="http with"><!-- rec:created-request --><b>POST</b> /api/v1/procedures/create
+Content-Type: application/json
+Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>
+X-CSRF-Token: <span class="sid">c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887</span>
+
+{
+  "name": "Corte de cabelo",
+  "description": "Máquina ou tesoura",
+  "duration": 30,
+  "price": 50
+}<!-- /rec --></pre>
+                    </div>
+                    <div class="stack reply" aria-live="polite">
+                        <span class="numeral without"><!-- rec:status-refused -->403<!-- /rec --></span>
+                        <span class="numeral with"><!-- rec:status-created -->201<!-- /rec --></span>
+                        <pre class="http without"><!-- rec:refused-response --><b>HTTP/1.1 403 Forbidden</b>
+
+{
+  "status": 403,
+  "message": "Token de CSRF ausente ou inválido."
+}<!-- /rec --></pre>
+                        <pre class="http with"><!-- rec:created-response --><b>HTTP/1.1 201 Created</b>
+
+{
+  "status": 201,
+  "message": "Procedimento criado com sucesso.",
+  "resource": {
+    "id": "ef650119-5ff1-48f0-a16e-c00c63eb142c",
+    "name": "Corte de cabelo",
+    "description": "Máquina ou tesoura",
+    "duration": 30,
+    "price": 50,
+    "business_id": "e89df11c-ba3e-4bca-9367-d678d6f5e705",
+    "photo": null,
+    "procedures_categories_id": null,
+    "updated_at": "2026-12-26T17:21:31.581Z",
+    "created_at": "2026-12-26T17:21:31.581Z"
+  }
+}<!-- /rec --></pre>
+                    </div>
+                </div>
+            </section>
+
+            <section data-reveal>
+                <div class="scene other">
+                    <div class="stack">
+                        <h2>O procedimento de outro comércio não existe para você</h2>
+                        <p>
+                            Ao editar ou apagar, dado de outro comércio responde 404, como se não
+                            existisse. A leitura é pública: <code>GET /procedures/:business</code> responde
+                            sem sessão.
+                        </p>
+                    </div>
+                    <pre class="http"><!-- rec:other-request --><b>PUT</b> /api/v1/procedures/edit/ef650119-5ff1-48f0-a16e-c00c63eb142c
+Content-Type: application/json
+Cookie: sid=<span class="sid">Vy3Y3eaTQkiglL48jOUVN4vRQ_u6Od6E1Ezl3ZmyWgM</span>
+X-CSRF-Token: <span class="sid">4bace8e63a04c862ff2b046da60c38af27d9614a24ac8a7471b2238784cfe48e</span>
+
+{
+  "price": 1
+}<!-- /rec --></pre>
+                    <span class="numeral no"><!-- rec:status-other -->404<!-- /rec --></span>
+                    <pre class="http"><!-- rec:other-response --><b>HTTP/1.1 404 Not Found</b>
+
+{
+  "status": 404,
+  "message": "Procedimento não encontrado"
+}<!-- /rec --></pre>
+                </div>
+            </section>
+
+            <section data-reveal>
+                <div class="scene flood no curtain limit">
+                    <h2>Cinco senhas erradas e o login fecha por até 15 minutos</h2>
+                    <ol class="attempts" aria-label="Respostas às seis tentativas, em ordem">
+                        <!-- rec:attempts --><li style="--i: 0"><span>1ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 1"><span>2ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 2"><span>3ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 3"><span>4ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 4"><span>5ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 5"><span>6ª</span><strong>429</strong><span>Muitas tentativas. Tente de novo em 15 min.</span></li><!-- /rec -->
+                    </ol>
+                    <span class="numeral"><!-- rec:status-limit -->429<!-- /rec --></span>
+                    <div class="stack">
+                        <pre class="http"><!-- rec:limit-response --><b>HTTP/1.1 429 Too Many Requests</b>
+Retry-After: 899
+
+{
+  "status": 429,
+  "message": "Muitas tentativas. Tente de novo em 15 min."
+}<!-- /rec --></pre>
+                        <p>
+                            São 5 erros para o mesmo IP e e-mail, ou 20 para o mesmo IP, em 15 minutos desde o primeiro. A
+                            contagem fica na memória: vale para uma instância e zera quando a API reinicia.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <section data-reveal class="leaving">
+                <div class="scene stack">
+                    <h2>Sair apaga a sessão no servidor</h2>
+                    <p>O cookie antigo deixa de valer na hora.</p>
+                    <div class="struck">
+                        <p class="sid"><!-- rec:struck -->r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs<i aria-hidden="true">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</i><!-- /rec --></p>
+                    </div>
+                    <div class="pair">
+                        <span class="numeral"><!-- rec:status-before -->200<!-- /rec --></span>
+                        <span class="numeral no"><!-- rec:status-after -->401<!-- /rec --></span>
+                    </div>
+                    <ol class="steps">
+                        <!-- rec:logout-steps --><li><span>Antes</span><code><b>GET</b> /api/v1/auth/session</code><strong>200</strong><span>Sessão ativa.</span></li>
+<li><span>Saída</span><code><b>POST</b> /api/v1/auth/logout</code><strong>200</strong><span>Sessão encerrada.</span></li>
+<li><span>Mesmo cookie</span><code><b>GET</b> /api/v1/auth/session</code><strong class="no">401</strong><span>Usuário não autenticado.</span></li><!-- /rec -->
+                    </ol>
+                    <h3>Trocar a senha derruba as outras sessões da pessoa</h3>
+                    <ol class="steps">
+                        <!-- rec:password-steps --><li><span>Celular</span><code><b>PUT</b> /api/v1/users/me/password</code><strong>200</strong><span>Senha alterada com sucesso</span></li>
+<li><span>Celular</span><code><b>GET</b> /api/v1/auth/session</code><strong>200</strong><span>Sessão ativa.</span></li>
+<li><span>Notebook</span><code><b>GET</b> /api/v1/auth/session</code><strong class="no">401</strong><span>Usuário não autenticado.</span></li><!-- /rec -->
+                    </ol>
+                </div>
+            </section>
+
+            <section id="rotas">
+                <div class="scene dense">
+                    <h2>29 rotas em <span>/api/v1</span></h2>
+                    <p>
+                        Resposta certa: <code>{ status, message, resource }</code>. Erro:
+                        <code>{ status, message }</code>. Erro de validação:
+                        <code>{ errors: [{ message, campo }] }</code>. O <code>?</code> marca campo
+                        opcional.
+                    </p>
+                    <p>
+                        Rota com sessão também responde 401 sem cookie válido e 403 sem permissão ou, ao
+                        alterar dado, sem o <code>X-CSRF-Token</code>. O admin também passa nas rotas de
+                        comércio, menos em <code>POST /business</code>.
+                    </p>
+                    <fieldset class="filter">
+                        <legend>Acesso que a rota exige</legend>
+                        <div class="pick">
+                            <label><input type="radio" name="who" id="who-all" checked />todas (29)</label>
+                            <label><input type="radio" name="who" id="who-todos" />sem sessão (13)</label>
+                            <label><input type="radio" name="who" id="who-logado" />logado (4)</label>
+                            <label><input type="radio" name="who" id="who-comercio" />comércio (9)</label>
+                            <label><input type="radio" name="who" id="who-admin" />só admin (3)</label>
+                        </div>
+                    </fieldset>
+                    <table class="routes" role="table" aria-label="Rotas da API">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th role="columnheader" scope="col">Método e caminho</th>
+                                <th role="columnheader" scope="col">Quem</th>
+                                <th role="columnheader" scope="col">Envia</th>
+                                <th role="columnheader" scope="col">Responde</th>
+                            </tr>
+                        </thead>
+                        <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Entrada</th></tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com um texto fixo, para saber se a API está no ar</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /auth</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"><code>email</code>, <code>password</code>, <code>stay_connected?</code></td>
+                            <td role="cell" data-label="Responde:">200 com a sessão e o cookie; 400 sem e-mail ou senha, ou e-mail com mais de 254 caracteres; 401 dados errados; 429 tentativas demais</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /auth/session</th>
+                            <td role="cell" data-label="Quem:">logado</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com a sessão</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /auth/logout</th>
+                            <td role="cell" data-label="Quem:">logado</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200, apaga a sessão e o cookie</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /auth/google</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:">na URL: <code>accountType?</code></td>
+                            <td role="cell" data-label="Responde:">302 para o Google; 503 sem configuração</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /auth/google/callback</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:">quem chama é o Google</td>
+                            <td role="cell" data-label="Responde:">302 para <code>FRONTEND_URL</code>; 403 se o pedido expirou ou não saiu deste navegador; 503 sem configuração</td>
+                        </tr>
+                    </tbody>
+                    <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Usuários</th></tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /users/client</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"><code>name</code>, <code>email</code>, <code>password</code>, <code>number_phone?</code>, <code>photo?</code></td>
+                            <td role="cell" data-label="Responde:">201 com <code>id</code>, <code>name</code>, <code>email</code>, <code>permission</code>; 400</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /users/business</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"><code>name</code>, <code>email</code>, <code>password</code>, <code>name_business</code>, <code>segment_type_id</code>, <code>number_phone?</code>, <code>photo?</code></td>
+                            <td role="cell" data-label="Responde:">201 com <code>id</code>, <code>name</code>, <code>email</code>, <code>permission</code>; 400</td>
+                        </tr>
+                        <tr role="row" data-who="admin">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /users/admin</th>
+                            <td role="cell" data-label="Quem:">admin</td>
+                            <td role="cell" data-label="Envia:"><code>name</code>, <code>email</code>, <code>password</code>, <code>number_phone?</code>, <code>photo?</code></td>
+                            <td role="cell" data-label="Responde:">201 com <code>id</code>, <code>name</code>, <code>email</code>, <code>permission</code>; 400</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /users/me</th>
+                            <td role="cell" data-label="Quem:">logado</td>
+                            <td role="cell" data-label="Envia:"><code>name?</code>, <code>number_phone?</code>, <code>photo?</code></td>
+                            <td role="cell" data-label="Responde:">200 com <code>id</code>, <code>name</code>, <code>number_phone</code>, <code>photo</code>; 400</td>
+                        </tr>
+                        <tr role="row" data-who="logado">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /users/me/password</th>
+                            <td role="cell" data-label="Quem:">logado</td>
+                            <td role="cell" data-label="Envia:"><code>new_password</code>, <code>current_password</code> (dispensada se a conta não tem senha)</td>
+                            <td role="cell" data-label="Responde:">200; 400 com senha atual errada ou nova curta; 429 tentativas demais</td>
+                        </tr>
+                    </tbody>
+                    <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Comércio</th></tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /business/profile</th>
+                            <td role="cell" data-label="Quem:">comércio e admin</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com <code>id</code>, <code>name</code>, <code>email</code>, <code>permission</code> e <code>business</code> (<code>null</code> para quem não tem); 400 para cliente</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /business</th>
+                            <td role="cell" data-label="Quem:">comércio (o admin não passa)</td>
+                            <td role="cell" data-label="Envia:"><code>name</code>, <code>segment_type_id</code></td>
+                            <td role="cell" data-label="Responde:">201 com <code>id</code> e <code>name</code>; 400 se já tem comércio ou se o segmento não existe</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /business</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"><code>name?</code>, <code>documents?</code>, <code>address?</code>, <code>city?</code>, <code>state?</code>, <code>zip?</code>, <code>photo?</code></td>
+                            <td role="cell" data-label="Responde:">200 com o comércio; 400 com formato errado, documento já cadastrado ou conta sem comércio</td>
+                        </tr>
+                    </tbody>
+                    <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Segmentos</th></tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /segments</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com a lista</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /segments/id/:id</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200; 404</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /segments/types</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:">na URL: <code>segment_id?</code></td>
+                            <td role="cell" data-label="Responde:">200 com a lista, inteira ou só a do segmento</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /segments/types/id/:id</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200; 404</td>
+                        </tr>
+                        <tr role="row" data-who="admin">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /segments</th>
+                            <td role="cell" data-label="Quem:">admin</td>
+                            <td role="cell" data-label="Envia:"><code>name</code> (até 20 caracteres)</td>
+                            <td role="cell" data-label="Responde:">201; 400 com nome repetido</td>
+                        </tr>
+                        <tr role="row" data-who="admin">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /segments/types</th>
+                            <td role="cell" data-label="Quem:">admin</td>
+                            <td role="cell" data-label="Envia:"><code>name</code> (até 40), <code>segment_id</code></td>
+                            <td role="cell" data-label="Responde:">201; 400 com nome repetido ou segmento que não existe</td>
+                        </tr>
+                    </tbody>
+                    <tbody role="rowgroup">
+                        <tr class="module" role="row"><th role="rowheader" colspan="4" scope="rowgroup">Procedimentos e categorias</th></tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /procedures/:business</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com os procedimentos do comércio</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /procedures/id/:id</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200; 404</td>
+                        </tr>
+                        <tr role="row" data-who="todos">
+                            <th role="rowheader" scope="row" class="path"><span>GET</span> /procedures/category/:business</th>
+                            <td role="cell" data-label="Quem:">sem sessão</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200 com as categorias do comércio</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /procedures/create</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"><code>name</code>, <code>description</code>, <code>duration</code>, <code>price</code>, <code>photo?</code>, <code>procedures_categories_id?</code></td>
+                            <td role="cell" data-label="Responde:">201; 400 com nome repetido, categoria de outro comércio ou conta sem comércio</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /procedures/edit/:id</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:">qualquer campo da criação</td>
+                            <td role="cell" data-label="Responde:">200; 400 com nome repetido ou categoria de outro comércio; 404</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>DELETE</span> /procedures/delete/:id</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200; 404</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>POST</span> /procedures/create/category</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"><code>name</code></td>
+                            <td role="cell" data-label="Responde:">201; 400 com nome repetido ou conta sem comércio</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>PUT</span> /procedures/category/edit/:id</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"><code>name</code></td>
+                            <td role="cell" data-label="Responde:">200; 400 com nome repetido; 404</td>
+                        </tr>
+                        <tr role="row" data-who="comercio">
+                            <th role="rowheader" scope="row" class="path"><span>DELETE</span> /procedures/delete/category/:id</th>
+                            <td role="cell" data-label="Quem:">comércio</td>
+                            <td role="cell" data-label="Envia:"></td>
+                            <td role="cell" data-label="Responde:">200; 404. <strong>Apaga também os procedimentos da categoria</strong></td>
+                        </tr>
+                    </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section id="dados">
+                <div class="scene">
+                    <h2>Dez tabelas no MySQL</h2>
+                    <div class="schema">
+                        <div class="table out" id="t-users" style="--at: 2 / 1">
+                            <h3>users</h3>
+                            <p>id, name, email, password, photo, number_phone, permission, api_key</p>
+                        </div>
+                        <div class="table" id="t-sessions" style="--at: 1 / 3">
+                            <h3>sessions</h3>
+                            <p>id, token_hash, user_id, expires_at</p>
+                            <a href="#t-users">→ users</a>
+                        </div>
+                        <div class="table out" id="t-business" style="--at: 2 / 3">
+                            <h3>business</h3>
+                            <p>id, name, documents, address, city, state, zip, photo, user_id</p>
+                            <a href="#t-users">→ users</a>
+                        </div>
+                        <div class="table out" id="t-procedures_categories" style="--at: 1 / 5">
+                            <h3>procedures_categories</h3>
+                            <p>id, name, business_id</p>
+                            <a href="#t-business">→ business</a>
+                        </div>
+                        <div class="table out" id="t-procedures" style="--at: 2 / 5">
+                            <h3>procedures</h3>
+                            <p>id, name, description, price, duration, photo, procedures_categories_id, business_id</p>
+                            <a href="#t-business">→ business</a>
+                            <a href="#t-procedures_categories">→ procedures_categories</a>
+                        </div>
+                        <div class="table out" id="t-business_segments_types" style="--at: 3 / 5">
+                            <h3>business_segments_types</h3>
+                            <p>fk_business_id, fk_segment_type_id</p>
+                            <a href="#t-business">→ business</a>
+                            <a href="#t-segments_types">→ segments_types</a>
+                        </div>
+                        <div class="table out" id="t-segments" style="--at: 2 / 7">
+                            <h3>segments</h3>
+                            <p>id, name</p>
+                        </div>
+                        <div class="table out" id="t-segments_types" style="--at: 3 / 7">
+                            <h3>segments_types</h3>
+                            <p>id, name, segment_id</p>
+                            <a href="#t-segments">→ segments</a>
+                        </div>
+                        <div class="table orphan out" id="t-plans" style="--at: 3 / 1">
+                            <h3>plans</h3>
+                            <p>id, name, description, price, duration_time, duration_type</p>
+                        </div>
+                        <div class="table orphan" id="t-subscriptions" style="--at: 3 / 3">
+                            <h3>subscriptions</h3>
+                            <p>id, user_id, plan_id, activation_date, expiration_date, type, status, cancellation_date</p>
+                            <a href="#t-users">→ users</a>
+                            <a href="#t-plans">→ plans</a>
+                        </div>
+                        <i class="wire up users sessions" style="--at: 1 / 2"></i>
+                        <i class="wire flat users business" style="--at: 2 / 2"></i>
+                        <i class="wire down dashed users subscriptions" style="--at: 2 / 2"></i>
+                        <i class="wire flat dashed plans subscriptions" style="--at: 3 / 2"></i>
+                        <i class="wire up business categories" style="--at: 1 / 4"></i>
+                        <i class="wire flat business procedures" style="--at: 2 / 4"></i>
+                        <i class="wire down business bond" style="--at: 2 / 4"></i>
+                        <i class="wire side categories procedures" style="--at: 1 / 6"></i>
+                        <i class="wire flat bond segments_types" style="--at: 3 / 6"></i>
+                        <i class="wire side segments segments_types" style="--at: 2 / 8"></i>
+                    </div>
+                    <p class="schema-note">
+                        Tracejado: <code>plans</code> e <code>subscriptions</code> têm tabela e nenhuma rota.
+                        No banco, apagar uma pessoa apaga as sessões dela, e apagar uma categoria apaga os
+                        procedimentos da categoria. Todas as tabelas têm também <code>created_at</code> e
+                        <code>updated_at</code>.
+                    </p>
+                </div>
+            </section>
+
+            <section id="limites">
+                <div class="scene">
+                    <h2>O que ainda não existe</h2>
+                    <ul class="limits">
+                        <li><p>Agendamento não tem tabela nem rota.</p></li>
+                        <li><p>Planos e assinaturas têm tabela e nenhuma rota.</p></li>
+                        <li>
+                            <p>A ida e volta real do login com Google não foi testada.</p>
+                            <div class="stack">
+                                <p>
+                                    O login está no código e os testes simulam a resposta do Google. Sem as
+                                    credenciais, a rota responde 503.
+                                </p>
+                                <pre class="http"><!-- rec:google --><b>GET</b> /api/v1/auth/google
+
+<b>HTTP/1.1 503 Service Unavailable</b>
+
+{
+  "status": 503,
+  "message": "Login com Google não configurado."
+}<!-- /rec --></pre>
+                            </div>
+                        </li>
+                        <li><p>O limite de tentativas vale para uma instância só.</p></li>
+                        <li><p>Não dá para apagar foto, documento, endereço ou celular, só trocar.</p></li>
+                    </ul>
+                    <p>
+                        As variáveis de ambiente e o que conferir antes de publicar estão no
+                        <a href="https://github.com/edsuuu/api-agendamento#readme">README</a>.
+                    </p>
+                </div>
+            </section>
+
+            <section id="rodar">
+                <div class="scene">
+                    <h2>Subir a API</h2>
+                    <ol class="commands">
+                        <li><code>npm ci</code><span class="soft">Node 24, o mesmo dos testes</span></li>
+                        <li><code>cp .env.EXAMPLE .env</code><span class="soft">troque o SESSION_SECRET: <code>openssl rand -hex 32</code></span></li>
+                        <li><code>docker compose up -d</code><span class="soft">MySQL na porta 3306. Espere ele aceitar conexão antes do próximo comando</span></li>
+                        <li><code>npm run migration-all</code><span class="soft">cria as dez tabelas</span></li>
+                        <li><code>npm run seed-all</code><span class="soft">opcional: dados de exemplo, uma vez só</span></li>
+                        <li><code>npm run dev</code><span class="soft">responde em http://localhost:3001/api/v1</span></li>
+                    </ol>
+                    <p>
+                        <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51973308348">144 testes de integração</a>
+                        contra MySQL 8.4 rodam a cada envio.
+                    </p>
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            <nav aria-label="Rodapé">
+                <a href="#sessao">Sessão</a>
+                <a href="#rotas">Rotas</a>
+                <a href="#dados">Dados</a>
+                <a href="#limites">Limites</a>
+                <a href="#rodar">Subir a API</a>
+                <a href="https://github.com/edsuuu/api-agendamento">Código no GitHub</a>
+            </nav>
+            <p><!-- rec:meta -->Gravado em 26/12/2026 no commit 5082fed, <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51981712748">nesta execução do GitHub Actions</a>.<!-- /rec --></p>
+            <p>
+                Dados fictícios. Google é citado só para dizer com o que a API se integra; não há
+                vínculo.
+            </p>
+        </footer>
+    </body>
+</html>
