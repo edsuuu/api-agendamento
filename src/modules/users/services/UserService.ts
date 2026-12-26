@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import bcrypt from 'bcrypt';
-import { v4 as uuidv4 } from 'uuid';
+import { randomUUID } from 'crypto';
 
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { IBusinessRepository } from '../../business/interface/IBusinessRepository';
@@ -169,6 +169,6 @@ export class UserService implements IUserService {
     }
 
     private generateApiKey(): string {
-        return uuidv4();
+        return randomUUID();
     }
 }

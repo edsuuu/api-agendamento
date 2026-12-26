@@ -1,6 +1,6 @@
 import bcrypt from 'bcrypt';
+import { randomUUID } from 'crypto';
 import jwt from 'jsonwebtoken';
-import { v4 as uuidv4 } from 'uuid';
 
 import { IBusinessRepository } from '../../business/interface/IBusinessRepository';
 import { Permissions } from '../../users/interfaces/EnumPermissions';
@@ -105,7 +105,7 @@ export class AuthService implements IAuthService {
                             businessId: null,
                             name: nameNew,
                             permission: permission,
-                            jti: uuidv4(),
+                            jti: randomUUID(),
                             setNewPhoneNumber: true,
                             setNewPass: true,
                         },
@@ -138,7 +138,7 @@ export class AuthService implements IAuthService {
                             businessId: null,
                             name: nameNew,
                             permission: permission,
-                            jti: uuidv4(),
+                            jti: randomUUID(),
                             setNewPhoneNumber: true,
                             setNewPass: true,
                             setNameBusiness: true,
@@ -216,7 +216,7 @@ export class AuthService implements IAuthService {
         try {
             const expiration = stay_connected ? '5d' : process.env.TOKEN_EXPIRATION;
 
-            const jti = uuidv4();
+            const jti = randomUUID();
 
             const token = jwt.sign(
                 {
@@ -239,6 +239,6 @@ export class AuthService implements IAuthService {
     }
 
     private generateApiKey(): string {
-        return uuidv4();
+        return randomUUID();
     }
 }

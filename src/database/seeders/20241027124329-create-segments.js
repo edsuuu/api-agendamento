@@ -1,37 +1,37 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-var-requires */
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID } = require('crypto');
 
 module.exports = {
     async up(queryInterface, Sequelize) {
         await queryInterface.bulkInsert('segments', [
             {
-                id: uuidv4(),
+                id: randomUUID(),
                 name: 'Beleza',
                 created_at: new Date(),
                 updated_at: new Date(),
             },
             {
-                id: uuidv4(),
+                id: randomUUID(),
                 name: 'Bem estar',
                 created_at: new Date(),
                 updated_at: new Date(),
             },
             {
-                id: uuidv4(),
+                id: randomUUID(),
                 name: 'Saúde',
                 created_at: new Date(),
                 updated_at: new Date(),
             },
             {
-                id: uuidv4(),
+                id: randomUUID(),
                 name: 'Serviços',
                 created_at: new Date(),
                 updated_at: new Date(),
             },
             {
-                id: uuidv4(),
+                id: randomUUID(),
                 name: 'Agenda inteligente',
                 created_at: new Date(),
                 updated_at: new Date(),
