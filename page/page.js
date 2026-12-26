@@ -40,15 +40,3 @@ themeButton.addEventListener('click', () => {
 
 systemDark.addEventListener('change', labelTheme);
 labelTheme();
-
-document.querySelector('#copy').addEventListener('click', async () => {
-    const status = document.querySelector('#copy-status');
-    const commands = [...document.querySelectorAll('#commands li > code')];
-
-    try {
-        await navigator.clipboard.writeText(commands.map((code) => code.textContent).join('\n'));
-        status.textContent = 'Comandos copiados.';
-    } catch {
-        status.textContent = 'O navegador não deixou copiar. Selecione os comandos acima.';
-    }
-});

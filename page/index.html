@@ -39,7 +39,7 @@
                     <p class="mono line"><!-- rec:opening-request --><b>POST</b> /api/v1/auth {"email":"rafa@example.com",<wbr>"password":"senha-de-exemplo"}<!-- /rec --></p>
                     <span class="numeral"><!-- rec:status-login -->200<!-- /rec --></span>
                     <h1>API de agendamento para comércios: uma sessão gravada, do cadastro à saída</h1>
-                    <p class="mono cookie"><!-- rec:cookie -->Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 20:57:25 GMT; HttpOnly; SameSite=Lax<!-- /rec --></p>
+                    <p class="mono cookie"><!-- rec:cookie -->Set-Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 21:21:31 GMT; HttpOnly; SameSite=Lax<!-- /rec --></p>
                     <div class="about">
                         <p>
                             Contas de cliente e de comércio, segmentos, categorias e procedimentos com
@@ -64,7 +64,7 @@
                             sessão: depois dele vem o login.
                         </p>
                         <p class="mono"><!-- rec:segment --><b>GET</b> /api/v1/segments/types
-Barbearia: 7efd3d97-390b-4be2-adb6-baa24f47732d<!-- /rec --></p>
+Barbearia: d1f0c0b4-3886-4fbf-b2ab-9f7dc69744ea<!-- /rec --></p>
                         <pre class="http"><!-- rec:register-request --><b>POST</b> /api/v1/users/business
 Content-Type: application/json
 
@@ -73,7 +73,7 @@ Content-Type: application/json
   "email": "rafa@example.com",
   "password": "senha-de-exemplo",
   "name_business": "Barbearia Aurora",
-  "segment_type_id": "7efd3d97-390b-4be2-adb6-baa24f47732d"
+  "segment_type_id": "d1f0c0b4-3886-4fbf-b2ab-9f7dc69744ea"
 }<!-- /rec --></pre>
                     </div>
                     <div class="stack">
@@ -84,7 +84,7 @@ Content-Type: application/json
   "status": 201,
   "message": "Usuário comércio criado com sucesso",
   "resource": {
-    "id": "e0ef880a-15ac-4d96-83bf-7d6a8b3c8eb2",
+    "id": "db3f76c7-4323-45cc-8053-de295a983d35",
     "name": "Rafa Monteiro",
     "email": "rafa@example.com",
     "permission": "costumer"
@@ -118,24 +118,24 @@ Content-Type: application/json
                         </div>
                         <div class="stack">
                             <pre class="http"><!-- rec:login-response --><b>HTTP/1.1 200 OK</b>
-Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 20:57:25 GMT; HttpOnly; SameSite=Lax
+Set-Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 21:21:31 GMT; HttpOnly; SameSite=Lax
 
 {
   "status": 200,
   "message": "Login feito com sucesso.",
   "resource": {
     "user": {
-      "id": "e0ef880a-15ac-4d96-83bf-7d6a8b3c8eb2",
+      "id": "db3f76c7-4323-45cc-8053-de295a983d35",
       "name": "Rafa Monteiro",
       "permission": "costumer",
-      "businessId": "f16bcf5e-c1f8-49c5-a3ae-ec1074a9b5d9"
+      "businessId": "e89df11c-ba3e-4bca-9367-d678d6f5e705"
     },
     "pending": {
       "password": false,
       "phone": true,
       "business": false
     },
-    "csrfToken": "<span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f</span>"
+    "csrfToken": "<span class="sid">c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887</span>"
   }
 }<!-- /rec --></pre>
                             <p><code>pending</code> diz o que falta no cadastro. Aqui falta o celular.</p>
@@ -144,19 +144,19 @@ Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</s
                             <div class="source">
                                 <p class="name">sid</p>
                                 <p>Fica no navegador. 43 caracteres, de 32 bytes aleatórios.</p>
-                                <p class="value"><!-- rec:sid -->HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0<!-- /rec --></p>
+                                <p class="value"><!-- rec:sid -->r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs<!-- /rec --></p>
                             </div>
                             <i class="thread first" aria-hidden="true"></i>
                             <i class="thread" aria-hidden="true"></i>
                             <div class="from">
                                 <p class="name">sha256(sid)</p>
                                 <p>Fica na tabela sessions. 64 caracteres, lidos do banco durante a gravação.</p>
-                                <p class="value"><!-- rec:hash -->ca4b3c4c31c176d3a0357bc69f83b68812ecfe3e073b5f791a439b32af8f09db<!-- /rec --></p>
+                                <p class="value"><!-- rec:hash -->0e82151d7a95a9b6d9e7b6a01e720e246c50dd102ba83c8594000e1f1690436f<!-- /rec --></p>
                             </div>
                             <div class="from">
                                 <p class="name">csrfToken = hmac(SESSION_SECRET, sid)</p>
                                 <p>Volta no corpo do login. 64 caracteres.</p>
-                                <p class="value"><!-- rec:csrf -->fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f<!-- /rec --></p>
+                                <p class="value"><!-- rec:csrf -->c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887<!-- /rec --></p>
                             </div>
                         </div>
                         <p>
@@ -169,7 +169,7 @@ Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</s
 
             <section data-reveal>
                 <div class="scene flood no curtain csrf">
-                    <h2>Sem o cabeçalho, o pedido que altera dado é recusado</h2>
+                    <h2>O pedido que altera dado exige o cabeçalho</h2>
                     <div class="stack">
                         <p>
                             Todo POST, PUT, PATCH e DELETE com sessão leva o <code>csrfToken</code> no
@@ -184,7 +184,7 @@ Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</s
                         </fieldset>
                         <pre class="http without"><!-- rec:refused-request --><b>POST</b> /api/v1/procedures/create
 Content-Type: application/json
-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>
+Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>
 
 {
   "name": "Corte de cabelo",
@@ -194,8 +194,8 @@ Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>
 }<!-- /rec --></pre>
                         <pre class="http with"><!-- rec:created-request --><b>POST</b> /api/v1/procedures/create
 Content-Type: application/json
-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>
-X-CSRF-Token: <span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f</span>
+Cookie: sid=<span class="sid">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</span>
+X-CSRF-Token: <span class="sid">c727228e7da218ddc4db4aed3a6ebcd12db508a5fab7a20743f857d6a0b25887</span>
 
 {
   "name": "Corte de cabelo",
@@ -219,16 +219,16 @@ X-CSRF-Token: <span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb0
   "status": 201,
   "message": "Procedimento criado com sucesso.",
   "resource": {
-    "id": "4b490239-384c-4494-bddc-75451ea68309",
+    "id": "ef650119-5ff1-48f0-a16e-c00c63eb142c",
     "name": "Corte de cabelo",
     "description": "Máquina ou tesoura",
     "duration": 30,
     "price": 50,
-    "business_id": "f16bcf5e-c1f8-49c5-a3ae-ec1074a9b5d9",
+    "business_id": "e89df11c-ba3e-4bca-9367-d678d6f5e705",
     "photo": null,
     "procedures_categories_id": null,
-    "updated_at": "2026-12-26T16:57:25.673Z",
-    "created_at": "2026-12-26T16:57:25.673Z"
+    "updated_at": "2026-12-26T17:21:31.581Z",
+    "created_at": "2026-12-26T17:21:31.581Z"
   }
 }<!-- /rec --></pre>
                     </div>
@@ -245,10 +245,10 @@ X-CSRF-Token: <span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb0
                             sem sessão.
                         </p>
                     </div>
-                    <pre class="http"><!-- rec:other-request --><b>PUT</b> /api/v1/procedures/edit/4b490239-384c-4494-bddc-75451ea68309
+                    <pre class="http"><!-- rec:other-request --><b>PUT</b> /api/v1/procedures/edit/ef650119-5ff1-48f0-a16e-c00c63eb142c
 Content-Type: application/json
-Cookie: sid=<span class="sid">hhKA-D9LWjSw6vNEcp_LQAQ8RIh6qF_6jAshPae7HUE</span>
-X-CSRF-Token: <span class="sid">eb17d31731996246207a88cb94640e8d4742ffd6f047a5bab6e1d3807d24585a</span>
+Cookie: sid=<span class="sid">Vy3Y3eaTQkiglL48jOUVN4vRQ_u6Od6E1Ezl3ZmyWgM</span>
+X-CSRF-Token: <span class="sid">4bace8e63a04c862ff2b046da60c38af27d9614a24ac8a7471b2238784cfe48e</span>
 
 {
   "price": 1
@@ -265,7 +265,7 @@ X-CSRF-Token: <span class="sid">eb17d31731996246207a88cb94640e8d4742ffd6f047a5ba
 
             <section data-reveal>
                 <div class="scene flood no curtain limit">
-                    <h2>Cinco senhas erradas e o login fecha por 15 minutos</h2>
+                    <h2>Cinco senhas erradas e o login fecha por até 15 minutos</h2>
                     <ol class="attempts" aria-label="Respostas às seis tentativas, em ordem">
                         <!-- rec:attempts --><li style="--i: 0"><span>1ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
 <li style="--i: 1"><span>2ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
@@ -277,14 +277,14 @@ X-CSRF-Token: <span class="sid">eb17d31731996246207a88cb94640e8d4742ffd6f047a5ba
                     <span class="numeral"><!-- rec:status-limit -->429<!-- /rec --></span>
                     <div class="stack">
                         <pre class="http"><!-- rec:limit-response --><b>HTTP/1.1 429 Too Many Requests</b>
-Retry-After: 900
+Retry-After: 899
 
 {
   "status": 429,
   "message": "Muitas tentativas. Tente de novo em 15 min."
 }<!-- /rec --></pre>
                         <p>
-                            São 5 erros para o mesmo IP e e-mail, ou 20 para o mesmo IP, em 15 minutos. A
+                            São 5 erros para o mesmo IP e e-mail, ou 20 para o mesmo IP, em 15 minutos desde o primeiro. A
                             contagem fica na memória: vale para uma instância e zera quando a API reinicia.
                         </p>
                     </div>
@@ -296,7 +296,7 @@ Retry-After: 900
                     <h2>Sair apaga a sessão no servidor</h2>
                     <p>O cookie antigo deixa de valer na hora.</p>
                     <div class="struck">
-                        <p class="sid"><!-- rec:struck -->HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0<i aria-hidden="true">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</i><!-- /rec --></p>
+                        <p class="sid"><!-- rec:struck -->r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs<i aria-hidden="true">r5XuOPXPqWlupWmtWi6IgOOgUqJIuDGaFYFVxrwsSjs</i><!-- /rec --></p>
                     </div>
                     <div class="pair">
                         <span class="numeral"><!-- rec:status-before -->200<!-- /rec --></span>
@@ -325,14 +325,19 @@ Retry-After: 900
                         <code>{ errors: [{ message, campo }] }</code>. O <code>?</code> marca campo
                         opcional.
                     </p>
+                    <p>
+                        Rota com sessão também responde 401 sem cookie válido e 403 sem permissão ou, ao
+                        alterar dado, sem o <code>X-CSRF-Token</code>. O admin também passa nas rotas de
+                        comércio, menos em <code>POST /business</code>.
+                    </p>
                     <fieldset class="filter">
-                        <legend>Quem pode chamar</legend>
+                        <legend>Acesso que a rota exige</legend>
                         <div class="pick">
                             <label><input type="radio" name="who" id="who-all" checked />todas (29)</label>
                             <label><input type="radio" name="who" id="who-todos" />sem sessão (13)</label>
                             <label><input type="radio" name="who" id="who-logado" />logado (4)</label>
                             <label><input type="radio" name="who" id="who-comercio" />comércio (9)</label>
-                            <label><input type="radio" name="who" id="who-admin" />admin (3)</label>
+                            <label><input type="radio" name="who" id="who-admin" />só admin (3)</label>
                         </div>
                     </fieldset>
                     <table class="routes" role="table" aria-label="Rotas da API">
@@ -506,7 +511,7 @@ Retry-After: 900
                             <th role="rowheader" scope="row" class="path"><span>PUT</span> /procedures/edit/:id</th>
                             <td role="cell" data-label="Quem:">comércio</td>
                             <td role="cell" data-label="Envia:">qualquer campo da criação</td>
-                            <td role="cell" data-label="Responde:">200; 400 com nome repetido; 404</td>
+                            <td role="cell" data-label="Responde:">200; 400 com nome repetido ou categoria de outro comércio; 404</td>
                         </tr>
                         <tr role="row" data-who="comercio">
                             <th role="rowheader" scope="row" class="path"><span>DELETE</span> /procedures/delete/:id</th>
@@ -647,22 +652,18 @@ Retry-After: 900
             <section id="rodar">
                 <div class="scene">
                     <h2>Subir a API</h2>
-                    <ol class="commands" id="commands">
+                    <ol class="commands">
                         <li><code>npm ci</code><span class="soft">Node 24, o mesmo dos testes</span></li>
                         <li><code>cp .env.EXAMPLE .env</code><span class="soft">troque o SESSION_SECRET: <code>openssl rand -hex 32</code></span></li>
-                        <li><code>docker compose up -d</code><span class="soft">MySQL na porta 3306</span></li>
+                        <li><code>docker compose up -d</code><span class="soft">MySQL na porta 3306. Espere ele aceitar conexão antes do próximo comando</span></li>
                         <li><code>npm run migration-all</code><span class="soft">cria as dez tabelas</span></li>
                         <li><code>npm run seed-all</code><span class="soft">opcional: dados de exemplo, uma vez só</span></li>
                         <li><code>npm run dev</code><span class="soft">responde em http://localhost:3001/api/v1</span></li>
                     </ol>
-                    <div class="run-foot">
-                        <button type="button" class="copy" id="copy">Copiar os seis comandos</button>
-                        <p role="status" id="copy-status" class="soft"></p>
-                        <p>
-                            <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51973308348">144 testes de integração</a>
-                            contra MySQL 8.4 rodam a cada envio.
-                        </p>
-                    </div>
+                    <p>
+                        <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51973308348">144 testes de integração</a>
+                        contra MySQL 8.4 rodam a cada envio.
+                    </p>
                 </div>
             </section>
         </main>
@@ -676,7 +677,7 @@ Retry-After: 900
                 <a href="#rodar">Subir a API</a>
                 <a href="https://github.com/edsuuu/api-agendamento">Código no GitHub</a>
             </nav>
-            <p><!-- rec:meta -->Gravado em 26/12/2026 no commit 1570d97, <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51978786969">nesta execução do GitHub Actions</a>.<!-- /rec --></p>
+            <p><!-- rec:meta -->Gravado em 26/12/2026 no commit 5082fed, <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51981712748">nesta execução do GitHub Actions</a>.<!-- /rec --></p>
             <p>
                 Dados fictícios. Google é citado só para dizer com o que a API se integra; não há
                 vínculo.

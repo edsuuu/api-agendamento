@@ -262,7 +262,7 @@ await check('foco alcança os controles em ordem, com anel visível', async () =
 
     const names = visited.map(({ name }) => name);
     console.log(`        ${names.join(' ')}`);
-    const expected = ['#sessao', '#rotas', '#dados', '#limites', 'theme', 'without-token', 'who-all', 'copy'];
+    const expected = ['#sessao', '#rotas', '#dados', '#limites', 'theme', 'without-token', 'who-all'];
     const positions = expected.map((name) => names.indexOf(name));
     assert.ok(!positions.includes(-1), `faltou: ${expected.filter((name) => !names.includes(name))}`);
     assert.deepEqual(positions, positions.toSorted((first, second) => first - second));
@@ -280,7 +280,7 @@ await check('foco alcança os controles em ordem, com anel visível', async () =
     await context.close();
 });
 
-await check('tema troca e fica guardado; copiar responde', async () => {
+await check('tema troca e fica guardado', async () => {
     const { context, page } = await open({ colorScheme: 'light' });
     const ground = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
     assert.equal(await ground(), 'rgb(243, 244, 241)');
@@ -288,9 +288,6 @@ await check('tema troca e fica guardado; copiar responde', async () => {
     assert.equal(await ground(), 'rgb(13, 15, 18)');
     await page.reload();
     assert.equal(await ground(), 'rgb(13, 15, 18)');
-    await page.locator('#copy').click();
-    await page.waitForFunction(() => document.querySelector('#copy-status').textContent !== '');
-    console.log(`        ${await page.locator('#copy-status').textContent()}`);
     await context.close();
 });
 

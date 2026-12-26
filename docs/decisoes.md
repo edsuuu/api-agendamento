@@ -236,3 +236,10 @@ Só o que é caro de desfazer. Cada uma: opções, escolha e motivo.
   `page.yml` grava de novo em cada pull request que toca a API e falha se a resposta mudou.
 - Quando falhar: baixe o artefato `page-recording`, confira e troque o `page/index.html`.
 - O `sid` e o `csrfToken` da página são de uma sessão encerrada, num banco que não existe mais.
+
+## 38. A página não copia os seis comandos de uma vez
+
+- Opções: manter o botão, com healthcheck e `docker compose up -d --wait`; tirar o botão.
+- Escolha: tirar, e avisar na linha do Docker para esperar o MySQL.
+- Motivo: colados juntos, a migration roda antes de o MySQL aceitar conexão e o `SESSION_SECRET`
+  fica com o valor de exemplo.
