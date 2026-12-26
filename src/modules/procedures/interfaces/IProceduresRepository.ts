@@ -12,7 +12,11 @@ export interface IProceduresRepository {
         photo: string | null,
         procedures_categories_id: string | null,
     ): Promise<ProceduresEntity> | Error;
-    verifyExistsProcedureByName(name: string, business_id: string): Promise<boolean>;
+    verifyExistsProcedureByName(
+        name: string,
+        business_id: string | null,
+        ignoredId?: string,
+    ): Promise<boolean>;
     updateProcedure(
         procedureId: string,
         business_id: string | null,

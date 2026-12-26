@@ -1,3 +1,5 @@
+import { Op } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { ProceduresEntity } from '../entities/ProceduresEntity';
 import { IProceduresRepository } from '../interfaces/IProceduresRepository';
@@ -33,12 +35,17 @@ export class ProceduresRepository implements IProceduresRepository {
         }
     }
 
-    public async verifyExistsProcedureByName(name: string, business_id: string): Promise<boolean> {
+    public async verifyExistsProcedureByName(
+        name: string,
+        business_id: string | null,
+        ignoredId?: string,
+    ): Promise<boolean> {
         try {
             const data = await this.proceduresEntity.findOne({
                 where: {
                     name,
                     business_id,
+                    ...(ignoredId && { id: { [Op.ne]: ignoredId } }),
                 },
             });
 
@@ -72,9 +79,9 @@ export class ProceduresRepository implements IProceduresRepository {
         }
     }
 
-    public getAllProceduresByBusiness(business_id: string): Promise<ProceduresEntity[]> {
+    public async getAllProceduresByBusiness(business_id: string): Promise<ProceduresEntity[]> {
         try {
-            const data = this.proceduresEntity.findAll({
+            const data = await this.proceduresEntity.findAll({
                 where: {
                     business_id,
                 },

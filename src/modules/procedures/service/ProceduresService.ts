@@ -89,6 +89,17 @@ export class ProceduresService implements IProceduresService {
                 return null;
             }
 
+            if (
+                name &&
+                (await this.proceduresRepository.verifyExistsProcedureByName(
+                    name,
+                    business_id,
+                    idProcedure,
+                ))
+            ) {
+                return new Error('Já existe um procedimento com esse nome');
+            }
+
             if (await this.isUnknownCategory(procedures_categories_id, business_id)) {
                 return new Error('Categoria não encontrada');
             }
@@ -205,6 +216,21 @@ export class ProceduresService implements IProceduresService {
         try {
             if (name.trim() === '') {
                 return new Error('Nome da categoria não pode estar vazio');
+            }
+
+            if (await this.isUnknownCategory(idProcedureCategory, business_id)) {
+                return null;
+            }
+
+            const verifyExists =
+                await this.proceduresCategoryRepository.verifyExistsProcedureCategoryByName(
+                    name,
+                    business_id,
+                    idProcedureCategory,
+                );
+
+            if (verifyExists) {
+                return new Error('Já existe uma categoria com esse nome');
             }
 
             return await this.proceduresCategoryRepository.editProcedureCategory(

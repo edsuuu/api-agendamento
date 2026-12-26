@@ -215,3 +215,14 @@ Só o que é caro de desfazer. Cada uma: opções, escolha e motivo.
 
 - Motivo: é o maior endereço que cabe no padrão de e-mail. O valor vira chave na memória do
   limite de tentativas, então o maior é recusado com 400 antes de ser guardado.
+
+## 36. TLS com o banco
+
+- Opções: ligar sozinho quando `DB_HOST` é remoto; variável `DB_TLS`.
+- Escolha: `DB_TLS`, desligada quando vazia. Ligada, confere a autoridade e o nome do servidor no
+  certificado; `DB_TLS_VERIFY=false` deixa de conferir.
+- Motivo: ligar sozinho mudaria quem já roda. O `mysql2` só confere o nome com `verifyIdentity`;
+  sem ele, um certificado válido de qualquer outro servidor passaria.
+- Autoridade própria do provedor entra por `NODE_EXTRA_CA_CERTS`, que é do Node; não há variável nossa.
+- A opção está escrita em `database.ts` e em `sequelize.config.js`, como já era com
+  `allowPublicKeyRetrieval`: o segundo é JavaScript e não vai para o `dist`. Um teste cobre os dois.

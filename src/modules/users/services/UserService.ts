@@ -53,7 +53,7 @@ export class UserService implements IUserService {
 
             return user;
         } catch (error) {
-            console.error(error);
+            emitConsole(error);
             throw error;
         }
     }
@@ -118,7 +118,7 @@ export class UserService implements IUserService {
                 return user;
             });
         } catch (error) {
-            console.error('Erro em createUserBusiness:', error);
+            emitConsole(error);
             return new Error('Erro desconhecido ao criar usuário e negócio');
         }
     }

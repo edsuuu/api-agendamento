@@ -26,7 +26,7 @@ export class ProceduresController implements IProceduresController {
             );
         } catch (error: any) {
             emitConsole(error);
-            return ResponseHandler.error(res, 400, error.message);
+            return ResponseHandler.error(res, 500, error.message);
         }
     }
 
@@ -154,7 +154,7 @@ export class ProceduresController implements IProceduresController {
             return ResponseHandler.success(res, 200, deleted, 'Procedimento deletado com sucesso.');
         } catch (error: any) {
             emitConsole(error);
-            return ResponseHandler.error(res, 400, error.message);
+            return ResponseHandler.error(res, 500, error.message);
         }
     }
 
@@ -208,7 +208,7 @@ export class ProceduresController implements IProceduresController {
             );
         } catch (error: any) {
             emitConsole(error);
-            return ResponseHandler.error(res, 400, error.message);
+            return ResponseHandler.error(res, 500, error.message);
         }
     }
 
@@ -262,7 +262,7 @@ export class ProceduresController implements IProceduresController {
             return ResponseHandler.success(res, 200, deleted, 'Categoria deletada com sucesso.');
         } catch (error: any) {
             emitConsole(error);
-            return ResponseHandler.error(res, 400, error.message);
+            return ResponseHandler.error(res, 500, error.message);
         }
     }
 }

@@ -32,7 +32,7 @@ export class UserController implements IUserController {
                 return ResponseHandler.error(res, 400, result.message);
             }
 
-            return ResponseHandler.success(res, 201, result, 'Usuario cliente criado com sucesso');
+            return ResponseHandler.success(res, 201, result, 'Usuário admin criado com sucesso');
         } catch (error) {
             emitConsole(error);
             return ResponseHandler.error(res, 500);
@@ -64,7 +64,7 @@ export class UserController implements IUserController {
                 return ResponseHandler.error(res, 400, result.message);
             }
 
-            return ResponseHandler.success(res, 201, result, 'Usuario cliente criado com sucesso');
+            return ResponseHandler.success(res, 201, result, 'Usuário comércio criado com sucesso');
         } catch (error) {
             emitConsole(error);
             return ResponseHandler.error(res, 500);
@@ -93,7 +93,7 @@ export class UserController implements IUserController {
                 return ResponseHandler.error(res, 400, result.message);
             }
 
-            return ResponseHandler.success(res, 201, result, 'Usuario cliente criado com sucesso');
+            return ResponseHandler.success(res, 201, result, 'Usuário cliente criado com sucesso');
         } catch (error) {
             emitConsole(error);
             return ResponseHandler.error(res, 500);

@@ -15,6 +15,7 @@ class Database {
             const dbPassword = process.env.DB_PASSWORD as string;
             const dbHost = process.env.DB_HOST as string;
             const dbPort = process.env.DB_PORT as string;
+            const hasTls = !['', 'false'].includes(process.env.DB_TLS ?? '');
 
             if (!dbName || !dbUser || !dbPassword || !dbHost || !dbPort) {
                 throw new Error(
@@ -30,6 +31,11 @@ class Database {
                 // Só na própria máquina: em banco remoto a chave viria pela rede e a senha exige TLS.
                 dialectOptions: {
                     allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(dbHost),
+                    // O mysql2 só confere o nome do servidor no certificado com verifyIdentity.
+                    ssl: hasTls && {
+                        rejectUnauthorized: process.env.DB_TLS_VERIFY !== 'false',
+                        verifyIdentity: process.env.DB_TLS_VERIFY !== 'false',
+                    },
                 },
 
                 define: {

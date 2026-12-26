@@ -339,8 +339,8 @@ Prova:
   atrás de proxy, `TRUST_PROXY`.
 - Rodar as duas migrations novas: `create-sessions` e `widen-users-name`. Desfazer a segunda falha
   se já houver nome com mais de 20 caracteres.
-- Testar a conexão com o banco de produção: falta uma opção de TLS para o banco, e sem ela o
-  MySQL 8 remoto pode recusar a senha (decisão 15).
+- Testar a conexão com o banco de produção. Se ele fica em outra máquina, com `DB_TLS=true`
+  (decisão 36).
 - Ajustar o front: `credentials: 'include'`, `X-CSRF-Token`, nada de token no corpo, 201 ao criar
   categoria e 404 para dado inexistente ou de outro comércio. Todos entram de novo.
 - Para ligar o Google: as quatro variáveis e o endereço de retorno autorizado no console. A ida e
@@ -366,7 +366,8 @@ Prova:
   índice único seria a garantia; a migration falha se já houver duplicata.
 - Os limites de login e de troca de senha ficam em memória: valem para uma instância e zeram ao
   reiniciar.
-- Editar procedimento ou categoria não confere nome repetido; só a criação confere.
+- O nome repetido de procedimento e categoria é conferido pela API, sem índice único no banco: dois
+  pedidos ao mesmo tempo ainda podem repetir.
 - As rotas de cadastro aceitam qualquer texto em `photo`.
 - CPF e CNPJ são conferidos pelo formato, não pelo dígito verificador.
 - A coluna `api_key` é gerada e nunca usada.

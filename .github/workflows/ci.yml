@@ -2,7 +2,7 @@ name: CI
 
 on:
     push:
-        branches: ['work/**']
+        branches: ['master/production', 'work/**']
     pull_request:
 
 permissions:
@@ -42,6 +42,23 @@ jobs:
             - run: npm run build
             - run: npm run migration-all
             - run: npm test
+            - name: TLS com o certificado do banco conferido
+              env:
+                  MYSQL: ${{ job.services.mysql.id }}
+                  DB_HOST: localhost
+                  DB_TLS: 'true'
+                  NODE_EXTRA_CA_CERTS: /tmp/server-cert.pem
+              run: |
+                  openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost \
+                      -addext subjectAltName=DNS:localhost -keyout /tmp/server-key.pem -out /tmp/server-cert.pem
+                  docker cp /tmp/server-key.pem "$MYSQL":/var/lib/mysql/
+                  docker cp /tmp/server-cert.pem "$MYSQL":/var/lib/mysql/
+                  docker exec "$MYSQL" chown mysql /var/lib/mysql/server-key.pem /var/lib/mysql/server-cert.pem
+                  docker exec "$MYSQL" mysql -uroot -p"$DB_PASSWORD" -e 'ALTER INSTANCE RELOAD TLS'
+                  npm run migration-all
+                  node -e "require('./dist/config/db/database').sequelizeConnection.authenticate().then(() => process.exit())"
+                  echo '127.0.0.1 outro-nome.test' | sudo tee -a /etc/hosts
+                  DB_HOST=outro-nome.test npm run migration-all 2>&1 | grep 'does not match certificate'
             - name: Sobe a API compilada com os dados de exemplo, como no README
               run: |
                   npm run seed-all 2>&1 | tee seed.log

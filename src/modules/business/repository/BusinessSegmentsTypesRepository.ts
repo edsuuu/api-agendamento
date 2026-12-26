@@ -1,5 +1,6 @@
 import { Transaction } from 'sequelize';
 
+import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { BusinessSegmentsTypesEntity } from '../entities/BusinessSegmentsTypes';
 import { IBusinessSegmentsTypesRepository } from '../interface/IBusinessSegmentsTypesRepository';
 
@@ -24,7 +25,7 @@ export class BusinessSegmentsTypesRepository implements IBusinessSegmentsTypesRe
 
             return dataBusinessAndSegment;
         } catch (error) {
-            console.error(error);
+            emitConsole(error);
             throw new Error('Error ao criar relacionamento business segment');
         }
     }

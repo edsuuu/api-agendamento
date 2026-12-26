@@ -1,3 +1,5 @@
+import { Op } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { ProcedureCategoryEntity } from '../entities/ProcedureCategoryEntity';
 import { IProceduresCategoryRepository } from '../interfaces/IProceduresCategoryRepository';
@@ -24,13 +26,15 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
 
     public async verifyExistsProcedureCategoryByName(
         name: string,
-        business_id: string,
+        business_id: string | null,
+        ignoredId?: string,
     ): Promise<boolean> {
         try {
             const data = await this.proceduresCategoryEntity.findOne({
                 where: {
                     name,
                     business_id,
+                    ...(ignoredId && { id: { [Op.ne]: ignoredId } }),
                 },
             });
 
@@ -57,11 +61,11 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
         }
     }
 
-    public getAllProceduresCategoryByBusiness(
+    public async getAllProceduresCategoryByBusiness(
         business_id: string,
     ): Promise<ProcedureCategoryEntity[]> {
         try {
-            const data = this.proceduresCategoryEntity.findAll({
+            const data = await this.proceduresCategoryEntity.findAll({
                 where: {
                     business_id,
                 },
@@ -70,7 +74,7 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
             return data;
         } catch (error) {
             emitConsole(error);
-            throw new Error('Erro ao buscar procedimentos');
+            throw new Error('Erro ao buscar categorias');
         }
     }
 
