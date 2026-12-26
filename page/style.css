@@ -143,6 +143,10 @@ p code {
     overflow-wrap: anywhere;
 }
 
+.nowrap {
+    white-space: nowrap;
+}
+
 .sid {
     color: var(--session);
     font-weight: 700;
@@ -817,7 +821,7 @@ footer nav a {
     }
 
     .filter .pick label {
-        padding-inline: 0.625rem;
+        padding-inline: 0.5rem;
         font-size: 0.8125rem;
     }
 
