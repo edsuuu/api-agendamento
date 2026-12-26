@@ -145,6 +145,7 @@ async function record() {
 
     expectStatus(await register('Lia Prado', 'lia@example.com', 'Barbearia Boreal'), 201);
     const lia = await login('lia@example.com');
+    derived.push(lia.sid, lia.csrf);
     const other = expectStatus(
         await send('PUT', `/procedures/edit/${created.json.resource.id}`, {
             sid: lia.sid,

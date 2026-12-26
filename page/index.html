@@ -36,10 +36,10 @@
         <main id="conteudo">
             <section data-reveal class="opening-section">
                 <div class="scene opening">
-                    <p class="mono line"><!-- rec:opening-request --><!-- /rec --></p>
-                    <span class="numeral"><!-- rec:status-login --><!-- /rec --></span>
+                    <p class="mono line"><!-- rec:opening-request --><b>POST</b> /api/v1/auth {"email":"rafa@example.com","password":"senha-de-exemplo"}<!-- /rec --></p>
+                    <span class="numeral"><!-- rec:status-login -->200<!-- /rec --></span>
                     <h1>API de agendamento para comércios: uma sessão gravada, do cadastro à saída</h1>
-                    <p class="mono cookie"><!-- rec:cookie --><!-- /rec --></p>
+                    <p class="mono cookie"><!-- rec:cookie -->Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 20:57:25 GMT; HttpOnly; SameSite=Lax<!-- /rec --></p>
                     <div class="about">
                         <p>
                             Contas de cliente e de comércio, segmentos, categorias e procedimentos com
@@ -63,12 +63,33 @@
                             O cadastro cria a pessoa, o comércio e o vínculo com o segmento. Ele não abre
                             sessão: depois dele vem o login.
                         </p>
-                        <p class="mono"><!-- rec:segment --><!-- /rec --></p>
-                        <pre class="http"><!-- rec:register-request --><!-- /rec --></pre>
+                        <p class="mono"><!-- rec:segment --><b>GET</b> /api/v1/segments/types
+Barbearia: 7efd3d97-390b-4be2-adb6-baa24f47732d<!-- /rec --></p>
+                        <pre class="http"><!-- rec:register-request --><b>POST</b> /api/v1/users/business
+Content-Type: application/json
+
+{
+  "name": "Rafa Monteiro",
+  "email": "rafa@example.com",
+  "password": "senha-de-exemplo",
+  "name_business": "Barbearia Aurora",
+  "segment_type_id": "7efd3d97-390b-4be2-adb6-baa24f47732d"
+}<!-- /rec --></pre>
                     </div>
                     <div class="stack">
-                        <span class="numeral"><!-- rec:status-register --><!-- /rec --></span>
-                        <pre class="http"><!-- rec:register-response --><!-- /rec --></pre>
+                        <span class="numeral"><!-- rec:status-register -->201<!-- /rec --></span>
+                        <pre class="http"><!-- rec:register-response --><b>HTTP/1.1 201 Created</b>
+
+{
+  "status": 201,
+  "message": "Usuário comércio criado com sucesso",
+  "resource": {
+    "id": "e0ef880a-15ac-4d96-83bf-7d6a8b3c8eb2",
+    "name": "Rafa Monteiro",
+    "email": "rafa@example.com",
+    "permission": "costumer"
+  }
+}<!-- /rec --></pre>
                     </div>
                 </div>
             </section>
@@ -76,32 +97,58 @@
             <section id="sessao">
                 <div class="scene login-head">
                     <h2>O login grava um cookie que o JavaScript não lê</h2>
-                    <pre class="http"><!-- rec:login-request --><!-- /rec --></pre>
+                    <pre class="http"><!-- rec:login-request --><b>POST</b> /api/v1/auth
+Content-Type: application/json
+
+{
+  "email": "rafa@example.com",
+  "password": "senha-de-exemplo"
+}<!-- /rec --></pre>
                 </div>
                 <div data-reveal>
                     <div class="scene flood curtain login">
-                        <span class="numeral"><!-- rec:status-login --><!-- /rec --></span>
+                        <span class="numeral"><!-- rec:status-login -->200<!-- /rec --></span>
                         <div class="stack">
-                            <pre class="http"><!-- rec:login-response --><!-- /rec --></pre>
+                            <pre class="http"><!-- rec:login-response --><b>HTTP/1.1 200 OK</b>
+Set-Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>; Max-Age=14400; Path=/; Expires=Sat, 26 Dec 2026 20:57:25 GMT; HttpOnly; SameSite=Lax
+
+{
+  "status": 200,
+  "message": "Login feito com sucesso.",
+  "resource": {
+    "user": {
+      "id": "e0ef880a-15ac-4d96-83bf-7d6a8b3c8eb2",
+      "name": "Rafa Monteiro",
+      "permission": "costumer",
+      "businessId": "f16bcf5e-c1f8-49c5-a3ae-ec1074a9b5d9"
+    },
+    "pending": {
+      "password": false,
+      "phone": true,
+      "business": false
+    },
+    "csrfToken": "<span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f</span>"
+  }
+}<!-- /rec --></pre>
                             <p><code>pending</code> diz o que falta no cadastro. Aqui falta o celular.</p>
                         </div>
                         <div class="derive">
                             <div class="source">
                                 <p class="name">sid</p>
                                 <p>Fica no navegador. 43 caracteres, de 32 bytes aleatórios.</p>
-                                <p class="value"><!-- rec:sid --><!-- /rec --></p>
+                                <p class="value"><!-- rec:sid -->HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0<!-- /rec --></p>
                             </div>
                             <i class="thread first" aria-hidden="true"></i>
                             <i class="thread" aria-hidden="true"></i>
                             <div class="from">
                                 <p class="name">sha256(sid)</p>
                                 <p>Fica na tabela sessions. 64 caracteres, lidos do banco durante a gravação.</p>
-                                <p class="value"><!-- rec:hash --><!-- /rec --></p>
+                                <p class="value"><!-- rec:hash -->ca4b3c4c31c176d3a0357bc69f83b68812ecfe3e073b5f791a439b32af8f09db<!-- /rec --></p>
                             </div>
                             <div class="from">
                                 <p class="name">csrfToken = hmac(SESSION_SECRET, sid)</p>
                                 <p>Volta no corpo do login. 64 caracteres.</p>
-                                <p class="value"><!-- rec:csrf --><!-- /rec --></p>
+                                <p class="value"><!-- rec:csrf -->fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f<!-- /rec --></p>
                             </div>
                         </div>
                         <div class="prose">
@@ -135,14 +182,55 @@
                                 <label><input type="radio" name="token" id="with-token" />com X-CSRF-Token</label>
                             </div>
                         </fieldset>
-                        <pre class="http without"><!-- rec:refused-request --><!-- /rec --></pre>
-                        <pre class="http with"><!-- rec:created-request --><!-- /rec --></pre>
+                        <pre class="http without"><!-- rec:refused-request --><b>POST</b> /api/v1/procedures/create
+Content-Type: application/json
+Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>
+
+{
+  "name": "Corte de cabelo",
+  "description": "Máquina ou tesoura",
+  "duration": 30,
+  "price": 50
+}<!-- /rec --></pre>
+                        <pre class="http with"><!-- rec:created-request --><b>POST</b> /api/v1/procedures/create
+Content-Type: application/json
+Cookie: sid=<span class="sid">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</span>
+X-CSRF-Token: <span class="sid">fe92fb4f7b4aa78f84acc210fff63c36650c301f17fc3cb085fd9cf03609116f</span>
+
+{
+  "name": "Corte de cabelo",
+  "description": "Máquina ou tesoura",
+  "duration": 30,
+  "price": 50
+}<!-- /rec --></pre>
                     </div>
                     <div class="stack reply" aria-live="polite">
-                        <span class="numeral without"><!-- rec:status-refused --><!-- /rec --></span>
-                        <span class="numeral with"><!-- rec:status-created --><!-- /rec --></span>
-                        <pre class="http without"><!-- rec:refused-response --><!-- /rec --></pre>
-                        <pre class="http with"><!-- rec:created-response --><!-- /rec --></pre>
+                        <span class="numeral without"><!-- rec:status-refused -->403<!-- /rec --></span>
+                        <span class="numeral with"><!-- rec:status-created -->201<!-- /rec --></span>
+                        <pre class="http without"><!-- rec:refused-response --><b>HTTP/1.1 403 Forbidden</b>
+
+{
+  "status": 403,
+  "message": "Token de CSRF ausente ou inválido."
+}<!-- /rec --></pre>
+                        <pre class="http with"><!-- rec:created-response --><b>HTTP/1.1 201 Created</b>
+
+{
+  "status": 201,
+  "message": "Procedimento criado com sucesso.",
+  "resource": {
+    "id": "4b490239-384c-4494-bddc-75451ea68309",
+    "name": "Corte de cabelo",
+    "description": "Máquina ou tesoura",
+    "duration": 30,
+    "price": 50,
+    "business_id": "f16bcf5e-c1f8-49c5-a3ae-ec1074a9b5d9",
+    "photo": null,
+    "procedures_categories_id": null,
+    "updated_at": "2026-12-26T16:57:25.673Z",
+    "created_at": "2026-12-26T16:57:25.673Z"
+  }
+}<!-- /rec --></pre>
                     </div>
                 </div>
             </section>
@@ -157,9 +245,21 @@
                             sem sessão.
                         </p>
                     </div>
-                    <span class="numeral no"><!-- rec:status-other --><!-- /rec --></span>
-                    <pre class="http"><!-- rec:other-request --><!-- /rec --></pre>
-                    <pre class="http"><!-- rec:other-response --><!-- /rec --></pre>
+                    <span class="numeral no"><!-- rec:status-other -->404<!-- /rec --></span>
+                    <pre class="http"><!-- rec:other-request --><b>PUT</b> /api/v1/procedures/edit/4b490239-384c-4494-bddc-75451ea68309
+Content-Type: application/json
+Cookie: sid=<span class="sid">hhKA-D9LWjSw6vNEcp_LQAQ8RIh6qF_6jAshPae7HUE</span>
+X-CSRF-Token: <span class="sid">eb17d31731996246207a88cb94640e8d4742ffd6f047a5bab6e1d3807d24585a</span>
+
+{
+  "price": 1
+}<!-- /rec --></pre>
+                    <pre class="http"><!-- rec:other-response --><b>HTTP/1.1 404 Not Found</b>
+
+{
+  "status": 404,
+  "message": "Procedimento não encontrado"
+}<!-- /rec --></pre>
                 </div>
             </section>
 
@@ -167,16 +267,27 @@
                 <div class="scene flood no curtain limit">
                     <h2>Cinco senhas erradas e o login fecha por 15 minutos</h2>
                     <ol class="attempts" aria-label="Respostas às seis tentativas, em ordem">
-                        <!-- rec:attempts --><!-- /rec -->
+                        <!-- rec:attempts --><li style="--i: 0"><span>1ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 1"><span>2ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 2"><span>3ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 3"><span>4ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 4"><span>5ª</span><strong>401</strong><span>E-mail ou senha inválidos</span></li>
+<li style="--i: 5"><span>6ª</span><strong>429</strong><span>Muitas tentativas. Tente de novo em 15 min.</span></li><!-- /rec -->
                     </ol>
                     <div class="stack">
-                        <pre class="http"><!-- rec:limit-response --><!-- /rec --></pre>
+                        <pre class="http"><!-- rec:limit-response --><b>HTTP/1.1 429 Too Many Requests</b>
+Retry-After: 900
+
+{
+  "status": 429,
+  "message": "Muitas tentativas. Tente de novo em 15 min."
+}<!-- /rec --></pre>
                         <p>
                             São 5 erros para o mesmo IP e e-mail, ou 20 para o mesmo IP, em 15 minutos. A
                             contagem fica na memória: vale para uma instância e zera quando a API reinicia.
                         </p>
                     </div>
-                    <span class="numeral"><!-- rec:status-limit --><!-- /rec --></span>
+                    <span class="numeral"><!-- rec:status-limit -->429<!-- /rec --></span>
                 </div>
             </section>
 
@@ -185,18 +296,22 @@
                     <h2>Sair apaga a sessão no servidor</h2>
                     <p>O cookie antigo deixa de valer na hora.</p>
                     <div class="struck">
-                        <p class="sid"><!-- rec:struck --><!-- /rec --></p>
+                        <p class="sid"><!-- rec:struck -->HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0<i aria-hidden="true">HFr1cRLQ7KljCEWW9SG-4TyeS91YC2lmaZATAarshv0</i><!-- /rec --></p>
                     </div>
                     <div class="pair">
-                        <span class="numeral"><!-- rec:status-before --><!-- /rec --></span>
-                        <span class="numeral no"><!-- rec:status-after --><!-- /rec --></span>
+                        <span class="numeral"><!-- rec:status-before -->200<!-- /rec --></span>
+                        <span class="numeral no"><!-- rec:status-after -->401<!-- /rec --></span>
                     </div>
                     <ol class="steps">
-                        <!-- rec:logout-steps --><!-- /rec -->
+                        <!-- rec:logout-steps --><li><span>Antes</span><code><b>GET</b> /api/v1/auth/session</code><strong>200</strong><span>Sessão ativa.</span></li>
+<li><span>Saída</span><code><b>POST</b> /api/v1/auth/logout</code><strong>200</strong><span>Sessão encerrada.</span></li>
+<li><span>Mesmo cookie</span><code><b>GET</b> /api/v1/auth/session</code><strong class="no">401</strong><span>Usuário não autenticado.</span></li><!-- /rec -->
                     </ol>
                     <h3>Trocar a senha derruba as outras sessões da pessoa</h3>
                     <ol class="steps">
-                        <!-- rec:password-steps --><!-- /rec -->
+                        <!-- rec:password-steps --><li><span>Celular</span><code><b>PUT</b> /api/v1/users/me/password</code><strong>200</strong><span>Senha alterada com sucesso</span></li>
+<li><span>Celular</span><code><b>GET</b> /api/v1/auth/session</code><strong>200</strong><span>Sessão ativa.</span></li>
+<li><span>Notebook</span><code><b>GET</b> /api/v1/auth/session</code><strong class="no">401</strong><span>Usuário não autenticado.</span></li><!-- /rec -->
                     </ol>
                 </div>
             </section>
@@ -509,7 +624,14 @@
                                     O login está no código e os testes simulam a resposta do Google. Sem as
                                     credenciais, a rota responde 503.
                                 </p>
-                                <pre class="http"><!-- rec:google --><!-- /rec --></pre>
+                                <pre class="http"><!-- rec:google --><b>GET</b> /api/v1/auth/google
+
+<b>HTTP/1.1 503 Service Unavailable</b>
+
+{
+  "status": 503,
+  "message": "Login com Google não configurado."
+}<!-- /rec --></pre>
                             </div>
                         </li>
                         <li><p>O limite de tentativas vale para uma instância só.</p></li>
@@ -554,7 +676,7 @@
                 <a href="#rodar">Subir a API</a>
                 <a href="https://github.com/edsuuu/api-agendamento">Código no GitHub</a>
             </nav>
-            <p><!-- rec:meta --><!-- /rec --></p>
+            <p><!-- rec:meta -->Gravado em 26/12/2026 no commit 1570d97, <a href="https://github.com/edsuuu/api-agendamento/actions/runs/51978786969">nesta execução do GitHub Actions</a>.<!-- /rec --></p>
             <p>
                 Dados fictícios. Google é citado só para dizer com o que a API se integra; não há
                 vínculo.
