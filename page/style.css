@@ -180,6 +180,7 @@ p code {
     border-bottom: 1px solid var(--rule);
     background: var(--ground);
     font-size: 0.9375rem;
+    white-space: nowrap;
 }
 
 .bar a,
@@ -357,7 +358,7 @@ section + section > .scene:not(.flood) {
 }
 
 .derive .from .value {
-    font-size: max(1.125rem, calc((100cqi - var(--thread)) / (64 * 0.64)));
+    font-size: max(1rem, calc((100cqi - var(--thread)) / (64 * 0.64)));
 }
 
 /* Os dois fios saem do sid e descem até o nome do valor que nasce dele. */
@@ -442,7 +443,7 @@ legend {
     position: absolute;
     inset: 0;
     margin: 0;
-    opacity: 0;
+    appearance: none;
     cursor: pointer;
 }
 
@@ -461,9 +462,8 @@ legend {
     color: #0d0f12;
 }
 
-.pick label:has(:focus-visible) {
-    outline: 3px solid var(--focus);
-    outline-offset: 3px;
+.pick input:focus-visible {
+    outline-offset: 5px;
 }
 
 /* 4. Outro comércio */
@@ -482,23 +482,28 @@ legend {
 
 .attempts {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1px;
     background: rgb(255 255 255 / 45%);
     border-block: 1px solid rgb(255 255 255 / 45%);
 }
 
 .attempts li {
+    container-type: inline-size;
     display: grid;
     align-content: start;
     gap: 0.625rem;
-    padding: 1rem 0 1.25rem 0.75rem;
+    padding: 1rem 0.625rem 1.25rem;
     line-height: 1.4;
     background: var(--flood-refuse);
 }
 
 .attempts strong {
-    font: 900 clamp(4rem, 19vw, 11rem) / 0.8 var(--display);
+    font: 900 calc(100cqi / 1.5) / 0.8 var(--display);
+}
+
+.attempts strong + span {
+    font-size: clamp(0.8125rem, 17cqi, 1.0625rem);
 }
 
 .attempts li:last-child {
@@ -726,6 +731,7 @@ h3 {
 .limits li > p {
     max-width: none;
     font: 700 clamp(1.75rem, 4vw, 3.75rem) / 1.08 var(--display);
+    text-wrap: balance;
 }
 
 /* Rodar */
@@ -786,6 +792,21 @@ footer nav a {
     min-height: 2.75rem;
 }
 
+@media (max-width: 23.4rem) {
+    .bar {
+        font-size: 0.875rem;
+    }
+
+    .bar a,
+    .bar button {
+        padding-inline: 0.5rem;
+    }
+
+    .bar .name {
+        margin-left: -0.5rem;
+    }
+}
+
 @media (max-width: 63.99rem) {
     .filter {
         position: sticky;
@@ -829,11 +850,7 @@ footer nav a {
     }
 
     .attempts {
-        grid-template-columns: repeat(6, 1fr);
-    }
-
-    .attempts strong {
-        font-size: clamp(4rem, 9.4vw, 11rem);
+        grid-template-columns: repeat(6, minmax(0, 1fr));
     }
 
     .commands li {

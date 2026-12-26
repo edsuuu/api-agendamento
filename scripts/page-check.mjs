@@ -168,6 +168,11 @@ for (const colorScheme of ['light', 'dark']) {
                 window.innerWidth,
             ]);
             assert.ok(size[0] <= size[1], `scrollWidth ${size[0]} > ${size[1]}`);
+            assert.deepEqual(await page.evaluate(() => (
+                [...document.querySelectorAll('.bar, .bar > *, .attempts, .attempts li')]
+                    .filter((element) => element.scrollWidth > element.clientWidth)
+                    .map((element) => element.textContent.trim())
+            )), [], 'texto maior que a caixa');
             assert.deepEqual(await page.evaluate(hiddenParts), []);
             await page.screenshot({ path: `${shots}/${name}.png`, fullPage: true });
             assert.deepEqual(noise, []);
@@ -238,8 +243,7 @@ await check('foco alcança os controles em ordem, com anel visível', async () =
                 return null;
             }
 
-            const target = element.matches('input') ? element.closest('label') : element;
-            const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(target);
+            const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(element);
 
             return {
                 name: element.id || element.getAttribute('href'),
@@ -268,6 +272,10 @@ await check('foco alcança os controles em ordem, com anel visível', async () =
     await page.keyboard.press('ArrowRight');
     assert.ok(await page.locator('#with-token').isChecked());
     await page.waitForTimeout(600);
+    assert.match(
+        await page.locator('#with-token').evaluate((input) => getComputedStyle(input).outlineStyle),
+        /solid/,
+    );
     await page.locator('.csrf').screenshot({ path: `${shots}/${engine}-focus.png` });
     await context.close();
 });
