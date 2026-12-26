@@ -1,3 +1,5 @@
+import { UniqueConstraintError } from 'sequelize';
+
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
 import { SegmentsTypesEntity } from '../entities/SegmentsTypesEntity';
 import { ISegmentsTypesRepository } from '../intefaces/ISegmentsTypesRepository';
@@ -16,6 +18,10 @@ export class SegmentsTypesRepository implements ISegmentsTypesRepository {
             });
             return segmentType;
         } catch (error) {
+            if (error instanceof UniqueConstraintError) {
+                return new Error('Já existe um tipo de segmento com esse nome');
+            }
+
             emitConsole(error);
             throw new Error('Error criar segment type');
         }

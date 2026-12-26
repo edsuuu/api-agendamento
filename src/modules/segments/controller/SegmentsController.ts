@@ -8,6 +8,49 @@ import { ISegmentsService } from '../intefaces/ISegmentsService';
 export class SegmentsController implements ISegmentController {
     public constructor(private readonly segmentsService: ISegmentsService) {}
 
+    public async createSegment(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const created = await this.segmentsService.createSegment(req.body.name);
+
+            if (created instanceof Error) {
+                return ResponseHandler.error(res, 400, created.message);
+            }
+
+            return ResponseHandler.success(res, 201, created, 'Segmento criado com sucesso!');
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500, 'Erro ao criar segmento');
+        }
+    }
+
+    public async createSegmentType(
+        req: Request,
+        res: Response,
+    ): Promise<Response<string, Record<string, string>>> {
+        try {
+            const { name, segment_id } = req.body;
+
+            const created = await this.segmentsService.createSegmentType(name, segment_id);
+
+            if (created instanceof Error) {
+                return ResponseHandler.error(res, 400, created.message);
+            }
+
+            return ResponseHandler.success(
+                res,
+                201,
+                created,
+                'Tipo de segmento criado com sucesso!',
+            );
+        } catch (error) {
+            emitConsole(error);
+            return ResponseHandler.error(res, 500, 'Erro ao criar tipo de segmento');
+        }
+    }
+
     public async getAllSegments(
         req: Request,
         res: Response,
