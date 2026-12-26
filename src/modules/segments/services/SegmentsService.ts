@@ -22,7 +22,7 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getOneSegment(idSegment: string): Promise<SegmentsEntity | Error> {
+    public async getOneSegment(idSegment: string): Promise<SegmentsEntity | null> {
         try {
             const segment = await this.segmentsRepository.getSegmentById(idSegment);
 
@@ -33,7 +33,9 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getAllSegmentsTypes(segment_id: string): Promise<Error | SegmentsTypesEntity[]> {
+    public async getAllSegmentsTypes(
+        segment_id: string | undefined,
+    ): Promise<Error | SegmentsTypesEntity[]> {
         try {
             const segmentsTypes = await this.segmentsTypesRepository.getSegmentTypes(segment_id);
             return segmentsTypes;
@@ -43,7 +45,7 @@ export class SegmentsService implements ISegmentsService {
         }
     }
 
-    public async getOneSegmentType(idSegmentType: string): Promise<Error | SegmentsTypesEntity> {
+    public async getOneSegmentType(idSegmentType: string): Promise<SegmentsTypesEntity | null> {
         try {
             const segmentType =
                 await this.segmentsTypesRepository.getSegmentTypeById(idSegmentType);

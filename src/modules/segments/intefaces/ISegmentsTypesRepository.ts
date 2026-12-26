@@ -6,6 +6,6 @@ export interface ISegmentsTypesRepository {
         segment_id: string,
     ): Promise<SegmentsTypesEntity | Error>;
     verifySegmentTypeExists(segmentTypeId: string): Promise<boolean>;
-    getSegmentTypeById(segmentTypeId: string): Promise<SegmentsTypesEntity | Error>;
-    getSegmentTypes(segment_id: string): Promise<SegmentsTypesEntity[] | Error>;
+    getSegmentTypeById(segmentTypeId: string): Promise<SegmentsTypesEntity | null>;
+    getSegmentTypes(segment_id: string | undefined): Promise<SegmentsTypesEntity[] | Error>;
 }

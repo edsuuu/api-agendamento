@@ -39,6 +39,10 @@ export class SegmentsController implements ISegmentController {
 
             const data = await this.segmentsService.getOneSegment(segmentId);
 
+            if (!data) {
+                return ResponseHandler.error(res, 404, 'Segmento não encontrado');
+            }
+
             return ResponseHandler.success(res, 200, data, 'Segmento retornado com sucesso!');
         } catch (error) {
             emitConsole(error);
@@ -53,7 +57,9 @@ export class SegmentsController implements ISegmentController {
         try {
             const { segment_id } = req.query;
 
-            const data = await this.segmentsService.getAllSegmentsTypes(String(segment_id));
+            const data = await this.segmentsService.getAllSegmentsTypes(
+                segment_id ? String(segment_id) : undefined,
+            );
 
             return ResponseHandler.success(
                 res,
@@ -79,6 +85,10 @@ export class SegmentsController implements ISegmentController {
             }
 
             const data = await this.segmentsService.getOneSegmentType(segmentTypeId);
+
+            if (!data) {
+                return ResponseHandler.error(res, 404, 'Tipo de segmento não encontrado');
+            }
 
             return ResponseHandler.success(
                 res,

@@ -25,15 +25,9 @@ export class SegmentsRepository {
         }
     }
 
-    public async getSegmentById(segmentId: string): Promise<SegmentsEntity | Error> {
+    public async getSegmentById(segmentId: string): Promise<SegmentsEntity | null> {
         try {
-            const segment = await this.segmentsEntity.findByPk(segmentId);
-
-            if (!segment) {
-                throw new Error('Segmento não encontrado');
-            }
-
-            return segment.dataValues;
+            return await this.segmentsEntity.findByPk(segmentId);
         } catch (error) {
             emitConsole(error);
             throw new Error('Error buscar segmento');

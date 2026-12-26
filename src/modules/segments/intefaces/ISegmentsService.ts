@@ -3,7 +3,7 @@ import { SegmentsTypesEntity } from '../entities/SegmentsTypesEntity';
 
 export interface ISegmentsService {
     getAllSegments(): Promise<SegmentsEntity[] | Error>;
-    getOneSegment(idSegment: string): Promise<SegmentsEntity | Error>;
-    getAllSegmentsTypes(segment_id: string): Promise<Error | SegmentsTypesEntity[]>;
-    getOneSegmentType(idSegmentType: string): Promise<Error | SegmentsTypesEntity>;
+    getOneSegment(idSegment: string): Promise<SegmentsEntity | null>;
+    getAllSegmentsTypes(segment_id: string | undefined): Promise<Error | SegmentsTypesEntity[]>;
+    getOneSegmentType(idSegmentType: string): Promise<SegmentsTypesEntity | null>;
 }
