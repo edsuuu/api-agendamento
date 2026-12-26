@@ -2,7 +2,11 @@ import { ProcedureCategoryEntity } from '../entities/ProcedureCategoryEntity';
 
 export interface IProceduresCategoryRepository {
     createProcedureCategory(name: string, business_id: string): Promise<ProcedureCategoryEntity>;
-    verifyExistsProcedureCategoryByName(name: string, business_id: string): Promise<boolean>;
+    verifyExistsProcedureCategoryByName(
+        name: string,
+        business_id: string | null,
+        ignoredId?: string,
+    ): Promise<boolean>;
     verifyExistsProcedureCategoryById(
         procedureCategoryId: string,
         business_id: string | null,
