@@ -6,7 +6,7 @@ services:
     restart: always
     environment:
       MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: saas-commerce
+      MYSQL_DATABASE: saas_agendamento
       MYSQL_USER: saascomerce
       MYSQL_PASSWORD: root
       TZ: America/Sao_Paulo

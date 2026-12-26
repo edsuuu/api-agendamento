@@ -1,6 +1,8 @@
 import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 
+import { emitConsole } from '../../utils/ConsoleDevelopment';
+
 export const configurePassport = (): void => {
     if (!process.env.GOOGLE_CLIENT_ID) {
         return;
@@ -18,7 +20,7 @@ export const configurePassport = (): void => {
                     // retorna o perfil e pega na controller é importado na router de auth
                     return done(null, profile);
                 } catch (error) {
-                    console.log(error);
+                    emitConsole(error);
                     return done(error, undefined);
                 }
             },

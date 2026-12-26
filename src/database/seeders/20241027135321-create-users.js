@@ -6,6 +6,10 @@ const { randomUUID } = require('crypto');
 
 module.exports = {
     async up(queryInterface, Sequelize) {
+        if (process.env.NODE_ENV === 'production') {
+            throw new Error('Os usuários de exemplo têm senha conhecida e não entram em produção');
+        }
+
         try {
             await queryInterface.bulkInsert('users', [
                 {

@@ -1,6 +1,8 @@
 import dotenv from 'dotenv';
 import { Sequelize } from 'sequelize';
 
+import { emitConsole } from '../../utils/ConsoleDevelopment';
+
 dotenv.config();
 
 class Database {
@@ -26,7 +28,7 @@ class Database {
                 host: dbHost,
                 port: parseInt(dbPort, 10),
                 dialect: 'mysql',
-                logging: process.env.NODE_ENV === 'development' ? console.log : false,
+                logging: process.env.NODE_ENV === 'development' ? emitConsole : false,
                 // Só na própria máquina: em banco remoto a chave viria pela rede e a senha exige TLS.
                 dialectOptions: {
                     allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(dbHost),
