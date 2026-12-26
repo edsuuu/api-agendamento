@@ -2,10 +2,14 @@ import passport from 'passport';
 import { Strategy as GoogleStrategy } from 'passport-google-oauth20';
 
 export const configurePassport = (): void => {
+    if (!process.env.GOOGLE_CLIENT_ID) {
+        return;
+    }
+
     passport.use(
         new GoogleStrategy(
             {
-                clientID: process.env.GOOGLE_CLIENT_ID as string,
+                clientID: process.env.GOOGLE_CLIENT_ID,
                 clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
                 callbackURL: `${process.env.BASE_URL}/auth/google/callback`,
             },

@@ -24,7 +24,7 @@ export class CorsConfig {
         if (!origin || this.whitelist.includes(origin)) {
             callback(null, true);
         } else {
-            callback(new Error('CORS Error: Origin not allowed'));
+            callback(Object.assign(new Error('CORS Error: Origin not allowed'), { status: 403 }));
         }
     }
 }
