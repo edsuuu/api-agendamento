@@ -1101,6 +1101,8 @@ footer nav a {
     .schema:has(#t-business_segments_types:is(:hover, :focus-within)) .bond,
     .schema:has(#t-procedures_categories:is(:hover, :focus-within)) .categories,
     .schema:has(#t-procedures:is(:hover, :focus-within)) .procedures,
+    .schema:has(#t-business_hours:is(:hover, :focus-within)) .hours,
+    .schema:has(#t-appointments:is(:hover, :focus-within)) .appointments,
     .schema:has(#t-plans:is(:hover, :focus-within)) .plans,
     .schema:has(#t-subscriptions:is(:hover, :focus-within)) .subscriptions {
         z-index: 1;
