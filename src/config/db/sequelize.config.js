@@ -9,4 +9,8 @@ module.exports = {
     host: process.env.DB_HOST,
     port: process.env.DB_PORT,
     dialect: 'mysql',
+    // Só na própria máquina: em banco remoto a chave viria pela rede e a senha exige TLS.
+    dialectOptions: {
+        allowPublicKeyRetrieval: ['127.0.0.1', 'localhost'].includes(process.env.DB_HOST),
+    },
 };
