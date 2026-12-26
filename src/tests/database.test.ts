@@ -18,8 +18,8 @@ const connect = (DB_TLS: string, DB_TLS_VERIFY: string): void => {
 
 const getCipher = async (connection: Sequelize): Promise<string> => {
     const [{ Value }] = await connection.query<{ Value: string }>(
-        "SHOW SESSION STATUS LIKE 'Ssl_cipher'",
-        { type: QueryTypes.SELECT },
+        'SHOW SESSION STATUS LIKE :name',
+        { replacements: { name: 'Ssl_cipher' }, type: QueryTypes.SELECT },
     );
 
     return Value;

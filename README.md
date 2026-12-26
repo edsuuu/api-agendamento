@@ -44,8 +44,8 @@ usam, então só rodam em banco com nome terminado em `_test`.
 3. Crie as tabelas: `DB_DATABASENAME=saas_agendamento_test npm run migration-all`
 4. Rode: `npm test`
 
-No GitHub, `.github/workflows/ci.yml` faz tudo isso a cada envio para uma branch `work/**` e em
-cada pull request.
+No GitHub, `.github/workflows/ci.yml` faz tudo isso a cada envio para a `master/production` ou uma
+branch `work/**` e em cada pull request.
 
 ## Sessão, para quem escreve o front
 
@@ -190,10 +190,10 @@ se não existisse.
 | GET    | `/procedures/id/:id`              | todos    |                                                                                   | 200; 404                                                                      |
 | GET    | `/procedures/category/:business`  | todos    |                                                                                   | 200 com as categorias do comércio                                             |
 | POST   | `/procedures/create`              | comércio | `name`, `description`, `duration`, `price`, `photo?`, `procedures_categories_id?` | 201; 400 com nome repetido, categoria de outro comércio ou conta sem comércio |
-| PUT    | `/procedures/edit/:id`            | comércio | qualquer campo da criação                                                         | 200; 400; 404                                                                 |
+| PUT    | `/procedures/edit/:id`            | comércio | qualquer campo da criação                                                         | 200; 400 com nome repetido; 404                                               |
 | DELETE | `/procedures/delete/:id`          | comércio |                                                                                   | 200; 404                                                                      |
 | POST   | `/procedures/create/category`     | comércio | `name`                                                                            | 201; 400 com nome repetido ou conta sem comércio                              |
-| PUT    | `/procedures/category/edit/:id`   | comércio | `name`                                                                            | 200; 400; 404                                                                 |
+| PUT    | `/procedures/category/edit/:id`   | comércio | `name`                                                                            | 200; 400 com nome repetido; 404                                               |
 | DELETE | `/procedures/delete/category/:id` | comércio |                                                                                   | 200; 404. **Apaga também os procedimentos da categoria**                      |
 
 O nome do procedimento tem no mínimo 3 caracteres e `duration` é maior que zero. `price` vai com
@@ -210,6 +210,8 @@ comércio. As rotas de cadastro (`POST /users/...`) não conferem esse formato.
 | `PORT`                                                            | não (3000)       | Porta da API. O `.env.EXAMPLE` usa 3001                                                                                        |
 | `NODE_ENV`                                                        | sim em produção  | `production` liga o `Secure` do cookie, barra os usuários de exemplo e grava os erros em `logs/`; `development` mostra o SQL   |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_DATABASENAME` | sim              | Acesso ao MySQL                                                                                                                |
+| `DB_TLS`                                                          | não              | `true` liga o TLS com o MySQL. Sem ela a conexão não é cifrada                                                                 |
+| `DB_TLS_VERIFY`                                                   | não              | `false` deixa de conferir o certificado do banco. Só para teste                                                                |
 | `WHITELIST1`, `WHITELIST2`, `WHITELIST3`                          | ao menos uma     | Endereços de front que podem chamar a API                                                                                      |
 | `SESSION_SECRET`                                                  | sim              | Assina o `csrfToken`. Sem ela a API não sobe                                                                                   |
 | `SESSION_TTL_HOURS`                                               | não (4)          | Horas até a sessão vencer                                                                                                      |
@@ -222,8 +224,11 @@ comércio. As rotas de cadastro (`POST /users/...`) não conferem esse formato.
 ## Antes de publicar
 
 1. Definir `NODE_ENV=production`, `SESSION_SECRET`, `COOKIE_SAMESITE` e, atrás de proxy, `TRUST_PROXY`.
-2. Rodar `npm run migration-all`.
-3. Com banco em outra máquina, testar a conexão antes. A API ainda não tem opção de TLS para o
-   banco e, sem TLS, a autenticação padrão do MySQL 8 só é aceita em `127.0.0.1` e `localhost`.
+2. Com banco em outra máquina, definir `DB_TLS=true` antes das migrations: a API e as migrations
+   usam a mesma opção. Sem TLS, a autenticação padrão do MySQL 8 só é aceita em `127.0.0.1` e
+   `localhost`. `DB_HOST` precisa ser o nome que está no certificado, não o IP. Se o provedor usa
+   autoridade própria, baixe o certificado dela e suba o Node com
+   `NODE_EXTRA_CA_CERTS=/caminho/ca.pem` no ambiente do processo; no `.env` ela não tem efeito.
+3. Rodar `npm run migration-all`.
 
 O motivo das escolhas está em `docs/decisoes.md`; o que ficou de fora, no fim de `docs/plano.md`.
