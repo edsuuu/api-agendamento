@@ -18,5 +18,7 @@ export interface IUserRepository {
     verifyEmailExists(emailReceived: string): Promise<boolean>;
     getAllDataUser(emailReceived: string): Promise<IUser | undefined>;
     getDataByUser(idUser: string): Promise<IUser | undefined>;
+    updateUser(idUser: string, data: Partial<IUser>, transaction?: Transaction): Promise<void>;
+    lockUser(idUser: string, transaction: Transaction): Promise<void>;
     findByEmail(emailReceived: string): Promise<IUser | undefined>;
 }

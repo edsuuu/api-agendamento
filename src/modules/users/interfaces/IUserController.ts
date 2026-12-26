@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
 
 export interface IUserController {
-    createAdminUser(
-        req: Request,
-        res: Response,
-    ): Promise<Response<string, Record<string, string>>>;
+    updateProfile(req: Request, res: Response): Promise<Response<string, Record<string, string>>>;
+    updatePassword(req: Request, res: Response): Promise<Response<string, Record<string, string>>>;
+    createAdminUser(req: Request, res: Response): Promise<Response<string, Record<string, string>>>;
     createBusinessUser(
         req: Request,
         res: Response,

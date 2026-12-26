@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { Op, Transaction } from 'sequelize';
 
 import { SessionEntity } from '../entities/SessionEntity';
 import { ISessionRepository } from '../interfaces/ISessionRepository';
@@ -24,6 +24,17 @@ export class SessionRepository implements ISessionRepository {
 
     public async deleteByTokenHash(tokenHash: string): Promise<void> {
         await this.sessionEntity.destroy({ where: { token_hash: tokenHash } });
+    }
+
+    public async deleteOthersByIdUser(
+        idUser: string,
+        currentTokenHash: string,
+        transaction?: Transaction,
+    ): Promise<void> {
+        await this.sessionEntity.destroy({
+            where: { user_id: idUser, token_hash: { [Op.ne]: currentTokenHash } },
+            transaction,
+        });
     }
 
     public async deleteExpiredByIdUser(idUser: string): Promise<void> {

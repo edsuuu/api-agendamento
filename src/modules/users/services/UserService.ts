@@ -4,11 +4,13 @@ import { randomUUID } from 'crypto';
 
 import { sequelizeConnection } from '../../../config/db/database';
 import { emitConsole } from '../../../utils/ConsoleDevelopment';
+import { IAuthService } from '../../auth/interfaces/IAuthService';
 import { IBusinessRepository } from '../../business/interface/IBusinessRepository';
 import { IBusinessSegmentsTypesRepository } from '../../business/interface/IBusinessSegmentsTypesRepository';
 import { ISegmentsTypesRepository } from '../../segments/intefaces/ISegmentsTypesRepository';
 import { Permissions } from '../interfaces/EnumPermissions';
 // import { IUser } from '../interfaces/IUser';
+import { IUserProfile } from '../interfaces/IUserProfile';
 import { IUserRepository } from '../interfaces/IUserRepository';
 import { IUserService } from '../interfaces/IUserService';
 
@@ -18,6 +20,7 @@ export class UserService implements IUserService {
         private readonly businessRepository: IBusinessRepository,
         private readonly segmentTypesRepository: ISegmentsTypesRepository,
         private readonly businessSegmentsTypesRepository: IBusinessSegmentsTypesRepository,
+        private readonly authService: IAuthService,
     ) {}
 
     public async createUserClient(
@@ -153,6 +156,51 @@ export class UserService implements IUserService {
             emitConsole(error);
             throw error;
         }
+    }
+
+    public async updateProfile(
+        idUser: string,
+        name: string | undefined,
+        number_phone: string | undefined,
+        photo: string | undefined,
+    ): Promise<IUserProfile> {
+        await this.userRepository.updateUser(idUser, { name, number_phone, photo });
+
+        const user = await this.userRepository.getDataByUser(idUser);
+
+        return {
+            id: user?.id,
+            name: user?.name,
+            number_phone: user?.number_phone,
+            photo: user?.photo,
+        };
+    }
+
+    // Conta sem senha (veio do Google) define a primeira sem informar a atual.
+    public async updatePassword(
+        idUser: string,
+        currentPassword: unknown,
+        newPassword: string,
+        currentToken: string,
+    ): Promise<Error | null> {
+        const user = await this.userRepository.getDataByUser(idUser);
+
+        if (
+            user?.password &&
+            (typeof currentPassword !== 'string' ||
+                !(await bcrypt.compare(currentPassword, user.password)))
+        ) {
+            return new Error('Senha atual incorreta');
+        }
+
+        const password = await this.generateHashPassWord(newPassword);
+
+        await sequelizeConnection.transaction(async (transaction) => {
+            await this.userRepository.updateUser(idUser, { password }, transaction);
+            await this.authService.logoutOthers(idUser, currentToken, transaction);
+        });
+
+        return null;
     }
 
     private generateHashPassWord(password: string): Promise<string> {

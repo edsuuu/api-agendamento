@@ -102,5 +102,27 @@ class UserRepository implements IUserRepository {
             throw new Error('Erro ao buscar dados do usuário');
         }
     }
+
+    public async updateUser(
+        idUser: string,
+        data: Partial<IUser>,
+        transaction?: Transaction,
+    ): Promise<void> {
+        try {
+            await this.userEntity.update(data, { where: { id: idUser }, transaction });
+        } catch (error) {
+            emitConsole(error);
+            throw new Error('Erro ao atualizar usuário');
+        }
+    }
+
+    public async lockUser(idUser: string, transaction: Transaction): Promise<void> {
+        try {
+            await this.userEntity.findByPk(idUser, { transaction, lock: transaction.LOCK.UPDATE });
+        } catch (error) {
+            emitConsole(error);
+            throw new Error('Erro ao reservar usuário');
+        }
+    }
 }
 export { UserRepository };

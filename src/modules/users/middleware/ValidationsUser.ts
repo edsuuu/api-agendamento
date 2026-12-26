@@ -1,6 +1,8 @@
 import { Request, Response, NextFunction } from 'express';
 import validator from 'validator';
 
+import { PhotoUrl } from '../../../utils/PhotoUrl';
+
 interface ErrorsProtocol {
     message: string;
     campo: string;
@@ -147,6 +149,53 @@ export class ValidationUser {
         } catch (error) {
             next(error);
         }
+    }
+
+    public updatedProfile(req: Request, res: Response, next: NextFunction): void | Response {
+        const { name, number_phone, photo } = req.body;
+
+        const errors: Array<ErrorsProtocol> = [];
+
+        if (
+            name !== undefined &&
+            !validator.isLength(ValidationUser.textOf(name), { min: 3, max: 128 })
+        ) {
+            errors.push({ message: 'Campo nome deve ter de 3 a 128 caracteres', campo: 'Nome' });
+        }
+
+        const phone = ValidationUser.textOf(number_phone);
+
+        if (
+            number_phone !== undefined &&
+            (phone.length > 15 || !validator.isMobilePhone(phone, 'pt-BR'))
+        ) {
+            errors.push({ message: 'Número inválido', campo: 'Número de Telefone' });
+        }
+
+        if (photo !== undefined && !PhotoUrl.isValid(photo, 255)) {
+            errors.push({
+                message: 'Campo Foto deve ser uma URL de até 255 caracteres',
+                campo: 'Foto',
+            });
+        }
+
+        if (errors.length > 0) {
+            return res.status(400).json({ errors });
+        }
+
+        return next();
+    }
+
+    public updatedPassword(req: Request, res: Response, next: NextFunction): void | Response {
+        if (ValidationUser.textOf(req.body.new_password).length < 6) {
+            const errors: Array<ErrorsProtocol> = [
+                { message: 'Campo Senha não pode ser menor que 6 caracteres', campo: 'Senha' },
+            ];
+
+            return res.status(400).json({ errors });
+        }
+
+        return next();
     }
 
     // Campo ausente ou de outro tipo conta como vazio.

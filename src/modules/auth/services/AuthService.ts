@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt';
 import { createHash, createHmac, randomBytes, randomUUID } from 'crypto';
+import { Transaction } from 'sequelize';
 
 import { IBusinessRepository } from '../../business/interface/IBusinessRepository';
 import { Permissions } from '../../users/interfaces/EnumPermissions';
@@ -102,6 +103,18 @@ export class AuthService implements IAuthService {
 
     public async logout(token: string): Promise<void> {
         await this.sessionRepository.deleteByTokenHash(this.hashToken(token));
+    }
+
+    public async logoutOthers(
+        idUser: string,
+        currentToken: string,
+        transaction?: Transaction,
+    ): Promise<void> {
+        await this.sessionRepository.deleteOthersByIdUser(
+            idUser,
+            this.hashToken(currentToken),
+            transaction,
+        );
     }
 
     private async createSession(

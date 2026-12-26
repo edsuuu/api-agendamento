@@ -1,3 +1,5 @@
+import { Transaction } from 'sequelize';
+
 import { INewSession, ISession } from './ISession';
 
 export interface IAuthService {
@@ -15,4 +17,5 @@ export interface IAuthService {
     ): Promise<INewSession | Error>;
     getSession(token: unknown): Promise<ISession | null>;
     logout(token: string): Promise<void>;
+    logoutOthers(idUser: string, currentToken: string, transaction?: Transaction): Promise<void>;
 }
