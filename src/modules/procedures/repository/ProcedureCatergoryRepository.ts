@@ -61,11 +61,11 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
         }
     }
 
-    public getAllProceduresCategoryByBusiness(
+    public async getAllProceduresCategoryByBusiness(
         business_id: string,
     ): Promise<ProcedureCategoryEntity[]> {
         try {
-            const data = this.proceduresCategoryEntity.findAll({
+            const data = await this.proceduresCategoryEntity.findAll({
                 where: {
                     business_id,
                 },
@@ -74,7 +74,7 @@ export class ProcedureCatergoryRepository implements IProceduresCategoryReposito
             return data;
         } catch (error) {
             emitConsole(error);
-            throw new Error('Erro ao buscar procedimentos');
+            throw new Error('Erro ao buscar categorias');
         }
     }
 

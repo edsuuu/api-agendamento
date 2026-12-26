@@ -79,9 +79,9 @@ export class ProceduresRepository implements IProceduresRepository {
         }
     }
 
-    public getAllProceduresByBusiness(business_id: string): Promise<ProceduresEntity[]> {
+    public async getAllProceduresByBusiness(business_id: string): Promise<ProceduresEntity[]> {
         try {
-            const data = this.proceduresEntity.findAll({
+            const data = await this.proceduresEntity.findAll({
                 where: {
                     business_id,
                 },
