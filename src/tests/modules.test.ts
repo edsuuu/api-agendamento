@@ -184,6 +184,43 @@ describe('categorias', () => {
     });
 });
 
+describe('nome repetido na edição', () => {
+    it.each([
+        {
+            entity: ProceduresEntity,
+            url: '/procedures/edit',
+            message: 'Já existe um procedimento com esse nome',
+        },
+        {
+            entity: ProcedureCategoryEntity,
+            url: '/procedures/category/edit',
+            message: 'Já existe uma categoria com esse nome',
+        },
+    ])('$url confere só o próprio comércio e ignora o próprio registro', async (route) => {
+        const { entity, url, message } = route;
+        const otherBusiness = await createBusiness(await testApp.createUser(Permissions.Costumer));
+        const business_id = await loginWithBusiness();
+        const create = async (name: string, owner: string): Promise<string> =>
+            (await entity.create({ ...haircut, name, business_id: owner })).dataValues.id;
+        const rename = (id: string, name: string): Promise<TestResponse> =>
+            testApp.request('PUT', `${url}/${id}`, { name });
+
+        const id = await create('Corte', business_id);
+        await create('Barba', business_id);
+        const otherId = await create('Luzes', otherBusiness);
+
+        const repeated = await rename(id, 'Barba');
+
+        expect(repeated.status).toBe(400);
+        expect(repeated.body.message).toBe(message);
+        expect((await entity.findByPk(id))?.dataValues.name).toBe('Corte');
+        expect((await rename(id, 'Corte')).status).toBe(200);
+        expect((await rename(id, 'CORTE')).body.resource.name).toBe('CORTE');
+        expect((await rename(id, 'Luzes')).status).toBe(200);
+        expect((await rename(otherId, 'Barba')).status).toBe(404);
+    });
+});
+
 describe('dono do dado', () => {
     it('comércio A não edita nem apaga procedimento e categoria do comércio B', async () => {
         const business_id = await createBusiness(await testApp.createUser(Permissions.Costumer));
