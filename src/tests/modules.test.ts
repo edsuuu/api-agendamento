@@ -1,4 +1,4 @@
-import { randomUUID } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import { Request, Response } from 'express';
 import fs from 'fs';
 import os from 'os';
@@ -6,6 +6,7 @@ import path from 'path';
 
 import { Logger } from '../config/logger/Logger';
 import { authPermission } from '../middleware/AuthPermission';
+import { SessionEntity } from '../modules/auth/entities/SessionEntity';
 import { BusinessEntity } from '../modules/business/entities/BusinessEntity';
 import { BusinessSegmentsTypesEntity } from '../modules/business/entities/BusinessSegmentsTypes';
 import { ProcedureCategoryEntity } from '../modules/procedures/entities/ProcedureCategoryEntity';
@@ -16,7 +17,7 @@ import { UserEntity } from '../modules/users/entities/UserEntity';
 import { Permissions } from '../modules/users/interfaces/EnumPermissions';
 import { LogLevel } from '../types/LogLevel';
 
-import { TestApp } from './support/TestApp';
+import { TestApp, TestResponse } from './support/TestApp';
 
 const testApp = new TestApp();
 
@@ -386,6 +387,437 @@ describe('segmentos', () => {
         ] as const) {
             expect((await testApp.request('GET', url)).status).toBe(status);
         }
+    });
+});
+
+describe('procedimento com foto e categoria', () => {
+    const photo = 'https://fotos.example.test/corte.jpg';
+
+    it('cria e edita com foto e categoria do mesmo comércio', async () => {
+        const business_id = await loginWithBusiness();
+        const category = await ProcedureCategoryEntity.create({ name: 'Cabelo', business_id });
+        const extra = { photo, procedures_categories_id: category.dataValues.id };
+
+        const created = await testApp.request('POST', '/procedures/create', {
+            ...haircut,
+            ...extra,
+        });
+        const { id } = (await ProceduresEntity.create({ ...haircut, business_id })).dataValues;
+        const edited = await testApp.request('PUT', `/procedures/edit/${id}`, extra);
+
+        expect(created.status).toBe(201);
+        expect(created.body.resource).toMatchObject(extra);
+        expect(edited.status).toBe(200);
+        expect(edited.body.resource).toMatchObject({ ...haircut, price: '50.00', ...extra });
+    });
+
+    it('foto e categoria vazias ao criar ficam nulas', async () => {
+        await loginWithBusiness();
+        const created = await testApp.request('POST', '/procedures/create', {
+            ...haircut,
+            photo: '',
+            procedures_categories_id: '',
+        });
+
+        expect(created.status).toBe(201);
+        expect((await ProceduresEntity.findOne())?.dataValues).toMatchObject({
+            photo: null,
+            procedures_categories_id: null,
+        });
+    });
+
+    it('categoria de outro comércio ou inexistente dá 400 e não grava', async () => {
+        const otherBusiness = await createBusiness(await testApp.createUser(Permissions.Costumer));
+        const category = await ProcedureCategoryEntity.create({
+            name: 'Cabelo',
+            business_id: otherBusiness,
+        });
+        const business_id = await loginWithBusiness();
+        const { id } = (await ProceduresEntity.create({ ...haircut, business_id })).dataValues;
+
+        for (const procedures_categories_id of [category.dataValues.id, randomUUID()]) {
+            const created = await testApp.request('POST', '/procedures/create', {
+                ...haircut,
+                name: 'Barba',
+                procedures_categories_id,
+            });
+            const edited = await testApp.request('PUT', `/procedures/edit/${id}`, {
+                procedures_categories_id,
+            });
+
+            expect([created.status, edited.status]).toEqual([400, 400]);
+            expect(edited.body.message).toBe('Categoria não encontrada');
+        }
+
+        const procedures = await ProceduresEntity.findAll();
+
+        expect(procedures).toHaveLength(1);
+        expect(procedures[0].dataValues.procedures_categories_id).toBeNull();
+    });
+
+    it.each(['corte.jpg', 'javascript:alert(1)', `${photo}?${'a'.repeat(150)}`, 1, null])(
+        'foto %p dá 400 ao criar e ao editar',
+        async (invalidPhoto) => {
+            const business_id = await loginWithBusiness();
+            const { id } = (await ProceduresEntity.create({ ...haircut, business_id })).dataValues;
+            const created = await testApp.request('POST', '/procedures/create', {
+                ...haircut,
+                name: 'Barba',
+                photo: invalidPhoto,
+            });
+            const edited = await testApp.request('PUT', `/procedures/edit/${id}`, {
+                photo: invalidPhoto,
+            });
+
+            expect([created.status, edited.status]).toEqual([400, 400]);
+            expect(edited.body.errors[0].campo).toBe('Foto');
+            expect(await ProceduresEntity.count()).toBe(1);
+        },
+    );
+
+    it('busca um procedimento sem sessão e responde 404 quando não existe', async () => {
+        const business_id = await createBusiness(await testApp.createUser(Permissions.Costumer));
+        const { id } = (await ProceduresEntity.create({ ...haircut, business_id })).dataValues;
+
+        const found = await testApp.request('GET', `/procedures/id/${id}`);
+        const missing = await testApp.request('GET', `/procedures/id/${randomUUID()}`);
+
+        expect(found.status).toBe(200);
+        expect(found.body.resource).toMatchObject({ id, ...haircut, price: '50.00' });
+        expect(missing.status).toBe(404);
+    });
+});
+
+describe('rotas novas exigem sessão e token de CSRF', () => {
+    it.each([
+        ['PUT', '/users/me'],
+        ['PUT', '/users/me/password'],
+        ['POST', '/business'],
+        ['PUT', '/business'],
+        ['POST', '/segments'],
+        ['POST', '/segments/types'],
+    ])('%s %s dá 401 sem sessão e 403 sem token', async (method, url) => {
+        expect((await testApp.request(method, url, {})).status).toBe(401);
+
+        await testApp.login(await testApp.createUser(Permissions.Admin));
+        const response = await testApp.request(method, url, {}, { 'X-CSRF-Token': '' });
+
+        expect(response.status).toBe(403);
+        expect(response.body.message).toBe('Token de CSRF ausente ou inválido.');
+    });
+});
+
+describe('fim do cadastro de quem veio do Google', () => {
+    it('completa senha, celular e comércio na mesma sessão', async () => {
+        const user = await UserEntity.create({
+            name: 'Pessoa de teste',
+            email: `${randomUUID()}@example.test`,
+            permission: Permissions.Costumer,
+            api_key: randomUUID(),
+        });
+        const token = randomUUID();
+        await SessionEntity.create({
+            token_hash: createHash('sha256').update(token).digest('hex'),
+            user_id: user.dataValues.id,
+            expires_at: new Date(Date.now() + 60_000),
+        });
+        testApp.cookie = `sid=${token}`;
+
+        const before = (await testApp.request('GET', '/auth/session')).body.resource;
+        testApp.csrfToken = before.csrfToken;
+
+        const segmentType = await createSegmentType();
+        const responses = [
+            await testApp.request('PUT', '/users/me', { number_phone: '11999990000' }),
+            await testApp.request('PUT', '/users/me/password', {
+                new_password: TestApp.password,
+            }),
+            await testApp.request('POST', '/business', {
+                name: 'Barbearia de teste',
+                segment_type_id: segmentType.dataValues.id,
+            }),
+        ];
+        const after = (await testApp.request('GET', '/auth/session')).body.resource;
+
+        expect(before.pending).toEqual({ password: true, phone: true, business: true });
+        expect(before.user.businessId).toBeNull();
+        expect(responses.map(({ status }) => status)).toEqual([200, 200, 201]);
+        expect(after.pending).toEqual({ password: false, phone: false, business: false });
+        expect(after.user.businessId).toBe(responses[2].body.resource.id);
+        expect(await BusinessSegmentsTypesEntity.count()).toBe(1);
+        expect((await testApp.request('POST', '/procedures/create', haircut)).status).toBe(201);
+        expect((await testApp.login(user)).status).toBe(200);
+    });
+});
+
+describe('dados do próprio usuário', () => {
+    it('altera só o que foi enviado e não devolve senha nem api_key', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        const { email, password } = user.dataValues;
+        await testApp.login(user);
+        const photo = 'https://fotos.example.test/pessoa.jpg';
+
+        const response = await testApp.request('PUT', '/users/me', {
+            photo,
+            permission: 'admin',
+            email: 'outro@example.test',
+            password: 'invadida',
+        });
+
+        expect(response.status).toBe(200);
+        expect(response.body.resource).toEqual({
+            id: user.dataValues.id,
+            name: 'Pessoa de teste',
+            number_phone: null,
+            photo,
+        });
+        expect((await user.reload()).dataValues).toMatchObject({
+            photo,
+            permission: 'client',
+            email,
+            password,
+        });
+        expect((await testApp.request('PUT', '/users/me', {})).status).toBe(200);
+        expect((await testApp.request('PUT', '/users/me', { name: 'Novo nome' })).status).toBe(200);
+        expect((await user.reload()).dataValues).toMatchObject({ name: 'Novo nome', photo });
+    });
+
+    it.each([
+        [{ name: 'ab' }, 'Nome'],
+        [{ name: 'a'.repeat(129) }, 'Nome'],
+        [{ name: null }, 'Nome'],
+        [{ number_phone: '123' }, 'Número de Telefone'],
+        [{ number_phone: '' }, 'Número de Telefone'],
+        [{ number_phone: '+55 (11) 99999-0000' }, 'Número de Telefone'],
+        [{ number_phone: ['11999990000'] }, 'Número de Telefone'],
+        [{ photo: 'javascript:alert(1)' }, 'Foto'],
+    ])('PUT /users/me com %j dá 400 e não grava', async (body, campo) => {
+        const user = await testApp.createUser(Permissions.Client);
+        await testApp.login(user);
+        const response = await testApp.request('PUT', '/users/me', body);
+
+        expect(response.status).toBe(400);
+        expect(response.body.errors).toEqual([{ message: expect.any(String), campo }]);
+        expect((await user.reload()).dataValues).toMatchObject({
+            name: 'Pessoa de teste',
+            number_phone: null,
+            photo: null,
+        });
+    });
+
+    it('trocar a senha derruba as outras sessões e mantém a atual', async () => {
+        const user = await testApp.createUser(Permissions.Client);
+        await testApp.login(user);
+        const other = { cookie: testApp.cookie, csrfToken: testApp.csrfToken };
+
+        testApp.cookie = '';
+        await testApp.login(user);
+
+        const stranger = await testApp.createUser(Permissions.Client);
+        await SessionEntity.create({
+            token_hash: 'f'.repeat(64),
+            user_id: stranger.dataValues.id,
+            expires_at: new Date(Date.now() + 60_000),
+        });
+
+        const change = (body: object): Promise<TestResponse> =>
+            testApp.request('PUT', '/users/me/password', body);
+        const session = (Cookie?: string): Promise<TestResponse> =>
+            testApp.request('GET', '/auth/session', undefined, Cookie ? { Cookie } : {});
+
+        for (const body of [
+            { current_password: 'senha-errada', new_password: 'senha-nova' },
+            { new_password: 'senha-nova' },
+            { current_password: [TestApp.password], new_password: 'senha-nova' },
+            { current_password: TestApp.password, new_password: '12345' },
+            { current_password: TestApp.password },
+        ]) {
+            expect((await change(body)).status).toBe(400);
+        }
+
+        expect((await session(other.cookie)).status).toBe(200);
+
+        const changed = await change({
+            current_password: TestApp.password,
+            new_password: 'senha-nova',
+        });
+
+        expect(changed.status).toBe(200);
+        expect(changed.body.resource).toBeNull();
+        expect((await session(other.cookie)).status).toBe(401);
+        expect((await session()).status).toBe(200);
+        expect(await SessionEntity.count({ where: { user_id: stranger.dataValues.id } })).toBe(1);
+        expect((await testApp.login(user)).status).toBe(401);
+        expect((await testApp.login(user, { password: 'senha-nova' })).status).toBe(200);
+    });
+});
+
+describe('comércio do próprio usuário', () => {
+    const createOwnBusiness = async (): Promise<TestResponse> =>
+        testApp.request('POST', '/business', {
+            name: 'Barbearia de teste',
+            segment_type_id: (await SegmentsTypesEntity.findOne())?.dataValues.id,
+        });
+
+    it('cria uma vez só, mesmo com pedidos ao mesmo tempo', async () => {
+        await createSegmentType();
+        await testApp.login(await testApp.createUser(Permissions.Costumer));
+
+        const responses = await Promise.all([createOwnBusiness(), createOwnBusiness()]);
+        const again = await createOwnBusiness();
+
+        expect(responses.map(({ status }) => status).sort()).toEqual([201, 400]);
+        expect(again.status).toBe(400);
+        expect(again.body.message).toBe('Usuário já possui comércio');
+        expect(await BusinessEntity.count()).toBe(1);
+    });
+
+    it('só costumer cria', async () => {
+        await createSegmentType();
+
+        for (const permission of [Permissions.Client, Permissions.Admin]) {
+            await testApp.login(await testApp.createUser(permission));
+            expect((await createOwnBusiness()).status).toBe(403);
+        }
+
+        expect(await BusinessEntity.count()).toBe(0);
+    });
+
+    it('dado inválido ou falha no meio não deixa comércio', async () => {
+        const segment_type_id = (await createSegmentType()).dataValues.id;
+        await testApp.login(await testApp.createUser(Permissions.Costumer));
+
+        for (const body of [
+            {},
+            { name: 'ab', segment_type_id },
+            { name: 'Barbearia de teste', segment_type_id: {} },
+            { name: 'Barbearia de teste', segment_type_id: randomUUID() },
+        ]) {
+            expect((await testApp.request('POST', '/business', body)).status).toBe(400);
+        }
+
+        jest.spyOn(BusinessSegmentsTypesEntity, 'create').mockRejectedValueOnce(
+            new Error('falha simulada'),
+        );
+
+        expect((await createOwnBusiness()).status).toBe(500);
+        expect(await BusinessEntity.count()).toBe(0);
+    });
+
+    it('o dono altera só o que enviou', async () => {
+        const id = await loginWithBusiness();
+        const data = {
+            documents: '12.345.678/0001-90',
+            address: 'Rua de teste, 10',
+            city: 'São Paulo',
+            state: 'SP',
+            zip: '01000-000',
+            photo: 'https://fotos.example.test/loja.jpg',
+        };
+
+        const response = await testApp.request('PUT', '/business', { ...data, user_id: null });
+
+        expect(response.status).toBe(200);
+        expect(response.body.resource).toMatchObject({ id, name: 'Comércio de teste', ...data });
+        expect(response.body.resource.user_id).not.toBeNull();
+
+        await testApp.request('PUT', '/business', { name: 'Outro nome' });
+
+        expect((await BusinessEntity.findByPk(id))?.dataValues).toMatchObject({
+            ...data,
+            name: 'Outro nome',
+        });
+    });
+
+    it.each([
+        [{ zip: '01000000' }, 'CEP'],
+        [{ documents: '12345678900' }, 'Documento'],
+        [{ documents: null }, 'Documento'],
+        [{ name: 'ab' }, 'Nome'],
+        [{ address: 'a'.repeat(61) }, 'Endereço'],
+        [{ city: {} }, 'Cidade'],
+        [{ state: 'São Paulo' }, 'Estado'],
+        [{ photo: 'loja.jpg' }, 'Foto'],
+    ])('PUT /business com %j dá 400 e não grava', async (body, campo) => {
+        const id = await loginWithBusiness();
+        const before = (await BusinessEntity.findByPk(id))?.dataValues;
+        const response = await testApp.request('PUT', '/business', { city: 'Santos', ...body });
+
+        expect(response.status).toBe(400);
+        expect(response.body.errors).toEqual([{ message: expect.any(String), campo }]);
+        expect((await BusinessEntity.findByPk(id))?.dataValues).toEqual(before);
+    });
+
+    it('documento de outro comércio dá 400', async () => {
+        const documents = '123.456.789-00';
+        await BusinessEntity.create({ name: 'Outro comércio', documents });
+        await loginWithBusiness();
+        const response = await testApp.request('PUT', '/business', { documents });
+
+        expect(response.status).toBe(400);
+        expect(response.body.message).toBe('Documento já cadastrado');
+    });
+
+    it('client recebe 403 e quem não tem comércio recebe 400', async () => {
+        await testApp.login(await testApp.createUser(Permissions.Client));
+        expect((await testApp.request('PUT', '/business', { city: 'Santos' })).status).toBe(403);
+
+        await testApp.login(await testApp.createUser(Permissions.Costumer));
+        expect((await testApp.request('PUT', '/business', { city: 'Santos' })).status).toBe(400);
+    });
+});
+
+describe('cadastro de segmentos', () => {
+    it.each([Permissions.Client, Permissions.Costumer])('%s recebe 403', async (permission) => {
+        await testApp.login(await testApp.createUser(permission));
+
+        for (const url of ['/segments', '/segments/types']) {
+            expect((await testApp.request('POST', url, { name: 'Beleza' })).status).toBe(403);
+        }
+
+        expect(await SegmentsEntity.count()).toBe(0);
+    });
+
+    it('admin cria segmento e tipo, e nome repetido dá 400', async () => {
+        await testApp.login(await testApp.createUser(Permissions.Admin));
+
+        const segment = await testApp.request('POST', '/segments', { name: 'Beleza' });
+        const type = { name: 'Barbearia', segment_id: segment.body.resource.id };
+        const segmentType = await testApp.request('POST', '/segments/types', type);
+
+        expect(segment.status).toBe(201);
+        expect(segmentType.status).toBe(201);
+        expect(segmentType.body.resource).toMatchObject(type);
+
+        const repeated = [
+            await testApp.request('POST', '/segments', { name: 'Beleza' }),
+            await testApp.request('POST', '/segments/types', type),
+        ];
+
+        expect(repeated.map(({ status }) => status)).toEqual([400, 400]);
+        expect(repeated[0].body.message).toBe('Já existe um segmento com esse nome');
+        expect(repeated[1].body.message).toBe('Já existe um tipo de segmento com esse nome');
+    });
+
+    it('nome vazio, longo demais ou segmento inexistente dá 400', async () => {
+        const { segment_id } = (await createSegmentType()).dataValues;
+        await testApp.login(await testApp.createUser(Permissions.Admin));
+
+        for (const [url, body] of [
+            ['/segments', {}],
+            ['/segments', { name: '  ' }],
+            ['/segments', { name: 'a'.repeat(21) }],
+            ['/segments/types', { segment_id }],
+            ['/segments/types', { name: 'a'.repeat(41), segment_id }],
+            ['/segments/types', { name: 'Salão' }],
+            ['/segments/types', { name: 'Salão', segment_id: {} }],
+            ['/segments/types', { name: 'Salão', segment_id: randomUUID() }],
+        ] as const) {
+            expect((await testApp.request('POST', url, body)).status).toBe(400);
+        }
+
+        expect(await SegmentsEntity.count()).toBe(1);
+        expect(await SegmentsTypesEntity.count()).toBe(1);
     });
 });
 
