@@ -350,7 +350,9 @@ Prova:
 ### Para o dono decidir
 
 - Planos e assinaturas têm tabela e nenhuma regra escrita (preço, validade, teste grátis).
-  Agendamento, o nome do projeto, não tem nem tabela. Não foram inventados.
+  Não foram inventados.
+- Agenda: não há profissionais, só uma agenda por comércio (decisão 40), nem limite de quantos
+  horários um cliente pode ter marcados.
 - O login com Google entra em conta existente só pelo e-mail, sem conferir `email_verified`.
   Recomendado: exigir e-mail verificado.
 - O admin não edita nem apaga procedimento e categoria de comércio alheio (decisão 21).
